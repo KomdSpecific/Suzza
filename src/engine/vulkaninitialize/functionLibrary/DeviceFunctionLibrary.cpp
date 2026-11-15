@@ -14,8 +14,6 @@ namespace suz
 		VkPhysicalDeviceFeatures features{};
 		vkGetPhysicalDeviceProperties(PhysicalDevice, &properties);
 		vkGetPhysicalDeviceFeatures(PhysicalDevice, &features);
-
-		SUZZA_LOG_INFO("当前设备: ", properties.deviceName);
 		
 		if (FORCE_DISCRETE_GPU)
 		{
@@ -30,6 +28,8 @@ namespace suz
 			if (features.geometryShader != VK_TRUE)
 				return false;
 		}
+
+		SUZZA_LOG_INFO("当前设备: ", properties.deviceName);
 
 		/* 查找设备队列族索引 */
 		QueueFamilyCollector familyIndices = FindQueueFamilies(PhysicalDevice, Surface);

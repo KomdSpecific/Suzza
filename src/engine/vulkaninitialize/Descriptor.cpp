@@ -7,8 +7,6 @@
 
 #include "debug/SuzzaLog.h"
 
-#include <array>
-
 namespace suz
 {
 	Descriptor::Descriptor(const VkDevice& Device)
@@ -27,8 +25,10 @@ namespace suz
 
 	void Descriptor::InitDescriptor()
 	{
-		CreateCameraDescriptorPool();
+		CreateSceneDescriptorPool();
 		CreateCameraDescriptorSets();
+		CreateLightDescriptorSets();
+
 		CreateBindlessDescriptorPool();
 		CreateBindlessDescriptorSets();
 	}
@@ -37,28 +37,28 @@ namespace suz
 	{
 		if (!(*m_isAlive)) return;
 
-		vkDestroyDescriptorPool(m_device, m_cameraDescriptorPool, nullptr);
+		vkDestroyDescriptorPool(m_device, m_sceneDescriptorPool, nullptr);
 		vkDestroyDescriptorPool(m_device, m_bindlessDescriptorPool, nullptr);
 
 		*m_isAlive = false;
 	}
 
-	void Descriptor::CreateCameraDescriptorPool()
+	void Descriptor::CreateSceneDescriptorPool()
 	{
 		VkDescriptorPoolSize poolSizes{};
 		poolSizes.type = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER;
-		poolSizes.descriptorCount = static_cast<uint32>(MAX_FRAMES_IN_FLIGHT);
+		poolSizes.descriptorCount = 2 * static_cast<uint32>(MAX_FRAMES_IN_FLIGHT);
 
 		VkDescriptorPoolCreateInfo poolCreateInfo{};
 		poolCreateInfo.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO;
 
 		poolCreateInfo.poolSizeCount = 1;
 		poolCreateInfo.pPoolSizes = &poolSizes;
-		poolCreateInfo.maxSets = static_cast<uint32>(MAX_FRAMES_IN_FLIGHT);
+		poolCreateInfo.maxSets = 2 * static_cast<uint32>(MAX_FRAMES_IN_FLIGHT);			// 每个set里同类型的描述符数量+需要分配layout的set实例个数
 
-		if (vkCreateDescriptorPool(m_device, &poolCreateInfo, nullptr, &m_cameraDescriptorPool) != VK_SUCCESS)
+		if (vkCreateDescriptorPool(m_device, &poolCreateInfo, nullptr, &m_sceneDescriptorPool) != VK_SUCCESS)
 		{
-			throw std::runtime_error("创建描述符池失败!");
+			SUZZA_LOG_ERROR("创建描述符池失败!");
 		}
 	}
 
@@ -71,19 +71,20 @@ namespace suz
 		std::vector<VkDescriptorSetLayout> layouts(MAX_FRAMES_IN_FLIGHT, vkManager.GetDescriptorLayouts().GetResource("CameraDesc")->GetDescriptorLayout());
 		VkDescriptorSetAllocateInfo allocateInfo{};
 		allocateInfo.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO;
-		allocateInfo.descriptorPool = m_cameraDescriptorPool;
+		allocateInfo.descriptorPool = m_sceneDescriptorPool;
 		allocateInfo.descriptorSetCount = static_cast<uint32>(MAX_FRAMES_IN_FLIGHT);
 		allocateInfo.pSetLayouts = layouts.data();
 
 		if (vkAllocateDescriptorSets(m_device, &allocateInfo, m_cameraDescriptorSet.data()) != VK_SUCCESS)
 		{
-			throw std::runtime_error("分配描述符集合失败!");
+			SUZZA_LOG_ERROR("分配描述符集合失败!");
+			return;
 		}
 
-		const std::vector<VkBuffer>& uniformBuffers = vkManager.GetBufferContext()->GetUniformBuffers();
+		const Vector<VkBuffer>& uniformBuffers = vkManager.GetBufferContext()->GetCameraUniformBuffers();
 
 		/* 配置集合中的每一个描述符 */
-		for (size_t i = 0; i < MAX_FRAMES_IN_FLIGHT; i++)
+		for (usize i = 0; i < MAX_FRAMES_IN_FLIGHT; i++)
 		{
 			/* 告诉描述符绑定buffer、偏移量、占用大小 */
 			VkDescriptorBufferInfo descriptorInfo{};
@@ -91,7 +92,7 @@ namespace suz
 			descriptorInfo.offset = 0;
 			descriptorInfo.range = sizeof(CameraViewportInfo);
 
-			std::array<VkWriteDescriptorSet, 1> writeDescriptors{};
+			Array<VkWriteDescriptorSet, 1> writeDescriptors{};
 			writeDescriptors[0].sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
 			writeDescriptors[0].dstSet = m_cameraDescriptorSet[i];
 			writeDescriptors[0].dstBinding = 0;
@@ -100,6 +101,52 @@ namespace suz
 			writeDescriptors[0].descriptorCount = 1;
 
 			writeDescriptors[0].pBufferInfo = &descriptorInfo;
+			writeDescriptors[0].pImageInfo = nullptr;
+			writeDescriptors[0].pTexelBufferView = nullptr;
+
+			vkUpdateDescriptorSets(m_device, static_cast<uint32>(writeDescriptors.size()), writeDescriptors.data(), 0, nullptr);
+		}
+	}
+
+	void Descriptor::CreateLightDescriptorSets()
+	{
+		m_lightDescriptorSet.resize(MAX_FRAMES_IN_FLIGHT);
+
+		VulkanResourceManager& vkManager = Engine::GetVulkanResourceManager();
+
+		Vector<VkDescriptorSetLayout> layouts(MAX_FRAMES_IN_FLIGHT, vkManager.GetDescriptorLayouts().GetResource("LightDesc")->GetDescriptorLayout());
+		VkDescriptorSetAllocateInfo allocateInfo{};
+		allocateInfo.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO;
+		allocateInfo.descriptorPool = m_sceneDescriptorPool;
+		allocateInfo.descriptorSetCount = static_cast<uint32>(MAX_FRAMES_IN_FLIGHT);
+		allocateInfo.pSetLayouts = layouts.data();
+
+		if (vkAllocateDescriptorSets(m_device, &allocateInfo, m_lightDescriptorSet.data()) != VK_SUCCESS)
+		{
+			SUZZA_LOG_ERROR("分配描述符集合失败!");
+			return;
+		}
+
+		const Vector<VkBuffer>& uniformBuffers = vkManager.GetBufferContext()->GetLightUniformBuffers();
+
+		/* 配置集合中的每一个描述符 */
+		for (usize i = 0; i < MAX_FRAMES_IN_FLIGHT; i++)
+		{
+			/* 告诉描述符绑定buffer、偏移量、占用大小 */
+			VkDescriptorBufferInfo bufferInfo{};
+			bufferInfo.buffer = uniformBuffers[i];
+			bufferInfo.offset = 0;
+			bufferInfo.range = sizeof(IlluminateArrayInfo);
+
+			Array<VkWriteDescriptorSet, 1> writeDescriptors{};
+			writeDescriptors[0].sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
+			writeDescriptors[0].dstSet = m_lightDescriptorSet[i];
+			writeDescriptors[0].dstBinding = 0;
+			writeDescriptors[0].dstArrayElement = 0;
+			writeDescriptors[0].descriptorType = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER;
+			writeDescriptors[0].descriptorCount = 1;
+
+			writeDescriptors[0].pBufferInfo = &bufferInfo;
 			writeDescriptors[0].pImageInfo = nullptr;
 			writeDescriptors[0].pTexelBufferView = nullptr;
 
@@ -123,7 +170,7 @@ namespace suz
 
 		if (vkCreateDescriptorPool(m_device, &poolCreateInfo, nullptr, &m_bindlessDescriptorPool) != VK_SUCCESS)
 		{
-			throw std::runtime_error("创建描述符池失败!");
+			SUZZA_LOG_ERROR("创建描述符池失败!");
 		}
 	}
 
@@ -140,7 +187,7 @@ namespace suz
 
 		if (vkAllocateDescriptorSets(m_device, &bindlessInfo, &m_bindlessDescriptorSet) != VK_SUCCESS)
 		{
-			throw std::runtime_error("分配描述符集合失败!");
+			SUZZA_LOG_ERROR("分配描述符集合失败!");
 		}
 	}
 
@@ -156,7 +203,7 @@ namespace suz
 		VkWriteDescriptorSet writeDescriptors{};
 		writeDescriptors.sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
 		writeDescriptors.dstSet = m_bindlessDescriptorSet;
-		writeDescriptors.dstBinding = 1;
+		writeDescriptors.dstBinding = 0;
 		writeDescriptors.dstArrayElement = SlotIndex;							// 数组指定下标
 		writeDescriptors.descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
 		writeDescriptors.descriptorCount = 1;

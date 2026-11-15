@@ -4,8 +4,6 @@
 #include "SuzzaTypes.h"
 
 #include <vulkan/vulkan.h>
-#include <cstdint>
-#include <string>
 
 namespace suz
 {

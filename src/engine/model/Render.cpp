@@ -47,6 +47,14 @@ namespace suz
 		m_cameraViewportInfo = ViewportInfo;
 	}
 
+	void Render::SubmitIlluminate(const IlluminateInfo& Illuminate)
+	{
+		uint32 index = m_illuminateArrayInfo.lightCount;
+
+		m_illuminateArrayInfo.lights[index] = Illuminate;
+		m_illuminateArrayInfo.lightCount++;
+	}
+
 	void Render::Draw(float DeltaTime)
 	{
 		struct DrawListCleanerGuard
@@ -65,7 +73,8 @@ namespace suz
 		/* 2. 释放上一帧的纹理插槽 */
 		m_bindlessSlotsAllocator.ReleaseSlots();
 		/* 拷贝摄像机矩阵数据到uniform缓冲区映射内存 */
-		UpdateModelTransform(DeltaTime);
+		UpdateModelTransform();
+		UpdateIllumerateInfo();
 
 		/* 3. 组装 stage */
 		Vector<DrawStage> stage(2);
@@ -77,7 +86,7 @@ namespace suz
 		/* 4. 记录命令缓冲, 传入图像索引 */
 		m_scenePass->RecordCommandBuffer(
 			m_commandContext->GetCommandBuffer()[m_frameContext->GetFrameIndex()],
-			{ m_descriptor->GetCameraDescriptorSetElement(m_frameContext->GetFrameIndex()),m_descriptor->GetBindlessDescriptorSets() },
+			{ m_descriptor->GetCameraDescriptorSetElement(m_frameContext->GetFrameIndex()),m_descriptor->GetLightDescriptorSetElement(m_frameContext->GetFrameIndex()),m_descriptor->GetBindlessDescriptorSets() },
 			stage,
 			m_frameContext->GetImageIndex()
 		);
@@ -97,10 +106,25 @@ namespace suz
 		}
 	}
 
-	void Render::UpdateModelTransform(float DeltaTime)
+	void Render::UpdateModelTransform()
 	{
 		/* 将摄像机数据传入映射内存 */
-		memcpy(m_bufferContext->GetUniformBuffersMapped()[m_frameContext->GetFrameIndex()], &m_cameraViewportInfo, sizeof(m_cameraViewportInfo));
+		memcpy(
+			m_bufferContext->GetCameraUniformBuffersMapped()[m_frameContext->GetFrameIndex()],
+			&m_cameraViewportInfo,
+			sizeof(m_cameraViewportInfo));
+	}
+
+	void Render::UpdateIllumerateInfo()
+	{
+		/* 将光照数据传入映射内存 */
+		memcpy(
+			m_bufferContext->GetLightUniformBuffersMapped()[m_frameContext->GetFrameIndex()],
+			&m_illuminateArrayInfo,
+			sizeof(m_illuminateArrayInfo));
+
+		/* 重置光源数组值 */
+		memset(&m_illuminateArrayInfo, 0, sizeof(m_illuminateArrayInfo));
 	}
 
 	ScenePass* Render::GetScenePass()

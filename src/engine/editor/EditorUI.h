@@ -5,8 +5,6 @@
 #include "SuzzaApplication.h"
 #include "UIRender.h"
 
-#include <memory>
-
 #ifdef EDITOR
 #include <GLFW/glfw3.h>
 #include <vulkan/vulkan.h>

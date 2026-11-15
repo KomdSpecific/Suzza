@@ -23,12 +23,15 @@ namespace suz
 
 		void SubmitMesh(Mesh* TargetMesh, const ModelConstant& Constant);
 		void SubmitCameraViewport(const CameraViewportInfo& ViewportInfo);
+		void SubmitIlluminate(const IlluminateInfo& Illuminate);
 
 		void Draw(float DeltaTime);
 
-		void UpdateModelTransform(float DeltaTime);
-
 	private:
+
+		void UpdateModelTransform();
+		void UpdateIllumerateInfo();
+
 		CommandContext* m_commandContext;
 		BufferContext* m_bufferContext;
 		Descriptor* m_descriptor;
@@ -37,10 +40,12 @@ namespace suz
 
 		Pipeline* m_pipeline;
 		DrawList m_drawList = {};
-		CameraViewportInfo m_cameraViewportInfo = {};
 
 		Pipeline* m_gridPipeline;
 		glm::mat4 m_gridViewProjectionMatrix = glm::mat4(1.0f);
+
+		CameraViewportInfo m_cameraViewportInfo = {};
+		IlluminateArrayInfo m_illuminateArrayInfo = {};
 
 		UniquePtr<FrameContext> m_frameContext = nullptr;
 		UniquePtr<ScenePass> m_scenePass = nullptr;

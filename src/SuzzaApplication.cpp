@@ -1,52 +1,51 @@
-﻿#include "SuzzaApplication.h"
+#include "SuzzaApplication.h"
 #include "Engine.h"
 #include "model/ModelResourceManager.h"
 #include "actor/PlayerController.h"
 #include "components/MeshComponent.h"
 #include "components/CameraComponent.h"
+#include "components/LightComponent.h"
 #include "file/FileSystem.h"
-
-#include <vector>
 
 bool SuzzaApplication::Init()
 {
 	const std::vector<suz::ModelVertexData> vertices = {
 		/* 纹理读取从左上角开始画N字 */
 		// -------- 面1：+X面（向前面，X=+0.5f）4顶点
-		{{ 0.5f, -0.5f, -0.5f }, {1,1,1}, {0,0}},
-		{{ 0.5f,  0.5f, -0.5f }, {1,1,1}, {1,0}},
-		{{ 0.5f,  0.5f,  0.5f }, {1,1,1}, {1,1}},
-		{{ 0.5f, -0.5f,  0.5f }, {1,1,1}, {0,1}},
+		{{ 0.5f, -0.5f, -0.5f }, {1,1,1}, {1, 0, 0}, { 0,0 }},
+		{{ 0.5f,  0.5f, -0.5f }, {1,1,1}, {1, 0, 0}, { 1,0 }},
+		{{ 0.5f,  0.5f,  0.5f }, {1,1,1}, {1, 0, 0}, {1,1}},
+		{{ 0.5f, -0.5f,  0.5f }, {1,1,1}, {1, 0, 0}, {0,1}},
 
 		// -------- 面2：‑X面（朝后，X=-0.5f）
-		{{-0.5f, -0.5f, -0.5f }, {1,1,1}, {0,1}},
-		{{-0.5f,  0.5f, -0.5f }, {1,1,1}, {1,1}},
-		{{-0.5f,  0.5f,  0.5f }, {1,1,1}, {1,0}},
-		{{-0.5f, -0.5f,  0.5f }, {1,1,1}, {0,0}},
+		{{-0.5f, -0.5f, -0.5f }, {1,1,1}, {-1, 0, 0}, {0,1}},
+		{{-0.5f,  0.5f, -0.5f }, {1,1,1}, {-1, 0, 0}, {1,1}},
+		{{-0.5f,  0.5f,  0.5f }, {1,1,1}, {-1, 0, 0}, {1,0}},
+		{{-0.5f, -0.5f,  0.5f }, {1,1,1}, {-1, 0, 0}, {0,0}},
 
 		// -------- 面3：+Y面（向右，Y=+0.5f）
-		{{-0.5f,  0.5f, -0.5f }, {1,1,1}, {0,0}},
-		{{ 0.5f,  0.5f, -0.5f }, {1,1,1}, {1,0}},
-		{{ 0.5f,  0.5f,  0.5f }, {1,1,1}, {1,1}},
-		{{-0.5f,  0.5f,  0.5f }, {1,1,1}, {0,1}},
+		{{-0.5f,  0.5f, -0.5f }, {1,1,1}, {0, 1, 0}, {0,0}},
+		{{ 0.5f,  0.5f, -0.5f }, {1,1,1}, {0, 1, 0}, {1,0}},
+		{{ 0.5f,  0.5f,  0.5f }, {1,1,1}, {0, 1, 0}, {1,1}},
+		{{-0.5f,  0.5f,  0.5f }, {1,1,1}, {0, 1, 0}, {0,1}},
 
 		// -------- 面4：‑Y面（向左，Y=-0.5f）
-		{{-0.5f, -0.5f, -0.5f }, {1,1,1}, {0,0}},
-		{{ 0.5f, -0.5f, -0.5f }, {1,1,1}, {1,0}},
-		{{ 0.5f, -0.5f,  0.5f }, {1,1,1}, {1,1}},
-		{{-0.5f, -0.5f,  0.5f }, {1,1,1}, {0,1}},
+		{{-0.5f, -0.5f, -0.5f }, {1,1,1}, {0, -1, 0}, {0,0}},
+		{{ 0.5f, -0.5f, -0.5f }, {1,1,1}, {0, -1, 0}, {1,0}},
+		{{ 0.5f, -0.5f,  0.5f }, {1,1,1}, {0, -1, 0}, {1,1}},
+		{{-0.5f, -0.5f,  0.5f }, {1,1,1}, {0, -1, 0}, {0,1}},
 
 		// -------- 面5：+Z面（顶面，Z=+0.5f）
-		{{-0.5f, -0.5f,  0.5f }, {1,1,1}, {0,0}},
-		{{ 0.5f, -0.5f,  0.5f }, {1,1,1}, {1,0}},
-		{{ 0.5f,  0.5f,  0.5f }, {1,1,1}, {1,1}},
-		{{-0.5f,  0.5f,  0.5f }, {1,1,1}, {0,1}},
+		{{-0.5f, -0.5f,  0.5f }, {1,1,1}, {0, 0, 1}, {0,0}},
+		{{ 0.5f, -0.5f,  0.5f }, {1,1,1}, {0, 0, 1}, {1,0}},
+		{{ 0.5f,  0.5f,  0.5f }, {1,1,1}, {0, 0, 1}, {1,1}},
+		{{-0.5f,  0.5f,  0.5f }, {1,1,1}, {0, 0, 1}, {0,1}},
 
 		// -------- 面6：‑Z面（底面，Z=-0.5f）
-		{{-0.5f, -0.5f, -0.5f }, {1,1,1}, {0,0}},
-		{{ 0.5f, -0.5f, -0.5f }, {1,1,1}, {1,0}},
-		{{ 0.5f,  0.5f, -0.5f }, {1,1,1}, {1,1}},
-		{{-0.5f,  0.5f, -0.5f }, {1,1,1}, {0,1}},
+		{{-0.5f, -0.5f, -0.5f }, {1,1,1}, {0, 0, -1}, {0,0}},
+		{{ 0.5f, -0.5f, -0.5f }, {1,1,1}, {0, 0, -1}, {1,0}},
+		{{ 0.5f,  0.5f, -0.5f }, {1,1,1}, {0, 0, -1}, {1,1}},
+		{{-0.5f,  0.5f, -0.5f }, {1,1,1}, {0, 0, -1}, {0,1}},
 	};
 
 	const std::vector<suz::uint32> indices =
@@ -96,6 +95,9 @@ bool SuzzaApplication::Init()
 	suz::Actor* actor3 = new suz::Actor("GrandChild");
 	m_scene->RegisterActor(actor3, actor2);
 
+	suz::Actor* light = new suz::Actor("DefaultLight");
+	m_scene->RegisterActor(light);
+
 	suz::MeshComponent* meshComponentActor1 = new suz::MeshComponent();
 	meshComponentActor1->CreateMesh(meshHandle);
 	meshComponentActor1->CreateMaterial(materialHandle1);
@@ -114,6 +116,10 @@ bool SuzzaApplication::Init()
 	meshComponentActor3->CreateMaterial(materialHandle1);
 	actor3->RegisterComponent<suz::MeshComponent>(meshComponentActor3);
 	actor3->SetActorWorldLocation({ 3.0f,0.0f,1.5f });
+
+	/* 添加点光源 */
+	suz::LightComponent* lightComponent = new suz::LightComponent("DefaultLight");
+	light->RegisterComponent<suz::LightComponent>(lightComponent);
 
 	/* 定义玩家Actor */
 	suz::PlayerController* player = new suz::PlayerController(m_scene.get());

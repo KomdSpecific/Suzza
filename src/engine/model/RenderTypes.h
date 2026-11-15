@@ -1,4 +1,4 @@
-﻿#pragma once
+#pragma once
 
 #include "SuzzaTypes.h"
 
@@ -23,4 +23,23 @@ namespace suz
 	};
 
 	static_assert(sizeof(CameraViewportInfo) == 128, "CameraViewportInfo的布局与vertexShader.vert的 uniform 不一致!");
+
+	struct IlluminateInfo
+	{
+		glm::vec4 lightLocation;
+		glm::vec4 lightColor;
+	};
+
+	static_assert(offsetof(IlluminateInfo, IlluminateInfo::lightColor) == 16, "lightColor必须位于IlluminateInfo的偏移量64处!");
+	static_assert(sizeof(IlluminateInfo) % 16 == 0, "IlluminateInfo的内存占用必须为16的倍数!");
+
+	/* 最大支持光源数量 */
+#define MAX_LIGHT_NUM 16
+
+	struct IlluminateArrayInfo
+	{
+		IlluminateInfo lights[MAX_LIGHT_NUM];
+		uint32 lightCount = 0;
+		glm::vec3 pad;							// 作用: 内存对齐, 无意义
+	};
 }

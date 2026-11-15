@@ -81,6 +81,9 @@ namespace suz
 		{
 			DescriptorSetLayoutSpec cameraLayoutSpec = suz_descLayout::CreateCameraDescriptorSetLayoutSpec();
 			m_descriptorLayouts.CreateResource<DescriptorSetLayoutSpec>("CameraDesc", cameraLayoutSpec);
+			DescriptorSetLayoutSpec lightLayoutSpec = suz_descLayout::CreateLightDescriptorSetLayoutSpec();
+			m_descriptorLayouts.CreateResource<DescriptorSetLayoutSpec>("LightDesc", lightLayoutSpec);
+
 			DescriptorSetLayoutSpec bindlessLayoutSpec = suz_descLayout::CreateBindlessDescriptorSetLayoutSpec();
 			m_descriptorLayouts.CreateResource<DescriptorSetLayoutSpec>("BindlessDesc", bindlessLayoutSpec);
 		}

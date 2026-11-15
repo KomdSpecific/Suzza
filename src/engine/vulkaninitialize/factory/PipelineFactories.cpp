@@ -17,12 +17,14 @@ namespace suz
 
 			const DeviceContext& deviceContext = manager.GetDeviceContext();
 			const VkDescriptorSetLayout& cameraDescriptor = manager.GetDescriptorLayouts().GetResource("CameraDesc")->GetDescriptorLayout();
+			const VkDescriptorSetLayout& lightDescriptor = manager.GetDescriptorLayouts().GetResource("LightDesc")->GetDescriptorLayout();
 			const VkDescriptorSetLayout& bindlessDescriptor = manager.GetDescriptorLayouts().GetResource("BindlessDesc")->GetDescriptorLayout();
 
 			PipelineLayoutSpec spec(deviceContext);
-			spec.descriptorSetLayout.resize(2);
-			spec.descriptorSetLayout[0] = cameraDescriptor;
-			spec.descriptorSetLayout[1] = bindlessDescriptor;
+			spec.descriptorSetLayout.resize(3);
+			spec.descriptorSetLayout[0] = cameraDescriptor;								// set = 0
+			spec.descriptorSetLayout[1] = lightDescriptor;								// set = 1
+			spec.descriptorSetLayout[2] = bindlessDescriptor;							// set = 2
 
 			spec.constantRage.resize(1);
 			spec.constantRage[0].stageFlags = VK_SHADER_STAGE_VERTEX_BIT;				// 推送常量给顶点着色器使用

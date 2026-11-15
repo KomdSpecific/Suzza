@@ -8,6 +8,8 @@ namespace suz
 	namespace suz_descLayout
 	{
 		DescriptorSetLayoutSpec CreateCameraDescriptorSetLayoutSpec();
+		DescriptorSetLayoutSpec CreateLightDescriptorSetLayoutSpec();
+
 		DescriptorSetLayoutSpec CreateBindlessDescriptorSetLayoutSpec();
 	}
 }

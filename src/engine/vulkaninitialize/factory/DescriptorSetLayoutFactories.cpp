@@ -26,6 +26,23 @@ namespace suz
 			return cameraSpec;
 		}
 
+		DescriptorSetLayoutSpec CreateLightDescriptorSetLayoutSpec()
+		{
+			const VkDevice& device = Engine::GetVulkanResourceManager().GetDevice()->GetDevice();
+
+			DescriptorSetLayoutSpec lightSpec(device);
+			VkDescriptorSetLayoutBinding layoutBinding{};
+			layoutBinding.binding = 0;
+			layoutBinding.descriptorCount = 1;
+			layoutBinding.descriptorType = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER;
+			layoutBinding.stageFlags = VK_SHADER_STAGE_FRAGMENT_BIT;
+			layoutBinding.pImmutableSamplers = nullptr;
+
+			lightSpec.descriptorBinding.push_back(layoutBinding);
+
+			return lightSpec;
+		}
+
 		DescriptorSetLayoutSpec CreateBindlessDescriptorSetLayoutSpec()
 		{
 			VulkanResourceManager& manager = Engine::GetVulkanResourceManager();
@@ -34,7 +51,7 @@ namespace suz
 
 			DescriptorSetLayoutSpec bindlessSpec(device);
 			VkDescriptorSetLayoutBinding layoutBinding{};
-			layoutBinding.binding = 1;											// 要求和着色器的Layout序列号一样
+			layoutBinding.binding = 0;											// 要求和着色器的Layout(Bindless)序列号一样
 			layoutBinding.descriptorCount = MAX_SAMPLED_TEXTURE_IMAGES_SLOTS;
 			layoutBinding.descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
 			layoutBinding.stageFlags = VK_SHADER_STAGE_FRAGMENT_BIT;			// 在片段着色器阶段被引用

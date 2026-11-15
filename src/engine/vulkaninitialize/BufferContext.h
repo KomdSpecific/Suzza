@@ -1,4 +1,4 @@
-﻿#pragma once
+#pragma once
 
 #include "VulkanResourceBase.h"
 #include "DeviceContext.h"
@@ -19,8 +19,11 @@ namespace suz
 		void Destroy();
 
 #pragma region UNIFORM
-		void CreateUniformBuffers(usize MaxFlightFrame);
-		void DestroyUniformBuffers();
+		void CreateCameraUniformBuffers(usize MaxFlightFrame);
+		void DestroyCameraUniformBuffers();
+
+		void CreateLightUniformBuffers(usize MaxFlightFrame);
+		void DestroyLightUniformBuffers();
 
 #pragma endregion
 
@@ -44,13 +47,22 @@ namespace suz
 		CommandContext* m_commandContext = nullptr;
 
 		/* uniform缓冲资源 */
-		Vector<VkBuffer> m_uniforms = {};
-		Vector<VkDeviceMemory> m_uniformsMemory = {};
-		Vector<void*> m_uniformsMapped = {};
+		Vector<VkBuffer> m_cameraUniforms = {};
+		Vector<VkDeviceMemory> m_cameraUniformsMemory = {};
+		Vector<void*> m_cameraUniformsMapped = {};
+
+		/* uniform光照资源 */
+		Vector<VkBuffer> m_lightUniforms = {};
+		Vector<VkDeviceMemory> m_lightsUniformMemory = {};
+		Vector<void*> m_lightUniformsMapped = {};
 
 	public:
-		inline const std::vector<VkBuffer>& GetUniformBuffers() const { return m_uniforms; }
-		inline std::vector<VkDeviceMemory>& GetUniformBuffersMemory() { return m_uniformsMemory; }
-		inline std::vector<void*>& GetUniformBuffersMapped() { return m_uniformsMapped; }
+		inline const Vector<VkBuffer>& GetCameraUniformBuffers() const { return m_cameraUniforms; }
+		inline Vector<VkDeviceMemory>& GetCameraUniformBuffersMemory() { return m_cameraUniformsMemory; }
+		inline Vector<void*>& GetCameraUniformBuffersMapped() { return m_cameraUniformsMapped; }
+
+		inline const Vector<VkBuffer>& GetLightUniformBuffers() const { return m_lightUniforms; }
+		inline Vector<VkDeviceMemory>& GetLightUniformBuffersMemory() { return m_lightsUniformMemory; }
+		inline Vector<void*>& GetLightUniformBuffersMapped() { return m_lightUniformsMapped; }
 	};
 }

@@ -1,4 +1,4 @@
-﻿#include "BufferContext.h"
+#include "BufferContext.h"
 #include "CommandContext.h"
 #include "model/RenderTypes.h"
 #include "functionLibrary/VulkanFunctionLibrary.h"
@@ -23,48 +23,82 @@ namespace suz
 
 	void BufferContext::CreateBufferContext(usize MaxFlightFrame)
 	{
-		CreateUniformBuffers(MaxFlightFrame);
+		CreateCameraUniformBuffers(MaxFlightFrame);
+		CreateLightUniformBuffers(MaxFlightFrame);
 	}
 
 	void BufferContext::Destroy()
 	{
 		if (!(*m_isAlive)) return;
 
-		DestroyUniformBuffers();
+		DestroyCameraUniformBuffers();
+		DestroyLightUniformBuffers();
 
 		*m_isAlive = false;
 	}
 
-	void BufferContext::CreateUniformBuffers(usize MaxFlightFrame)
+	void BufferContext::CreateCameraUniformBuffers(usize MaxFlightFrame)
 	{
 		VkDeviceSize bufferSize = sizeof(CameraViewportInfo);
 
 		/* 只创建缓冲区并关联内存, 不正式更改顶点属性 */
-		m_uniforms.resize(MaxFlightFrame);
-		m_uniformsMemory.resize(MaxFlightFrame);
-		m_uniformsMapped.resize(MaxFlightFrame);
+		m_cameraUniforms.resize(MaxFlightFrame);
+		m_cameraUniformsMemory.resize(MaxFlightFrame);
+		m_cameraUniformsMapped.resize(MaxFlightFrame);
 
 		for (usize flightIndex = 0; flightIndex < MaxFlightFrame; flightIndex++)
 		{
-			CreateBuffer(bufferSize, VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT, VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT, m_uniforms[flightIndex], m_uniformsMemory[flightIndex]);
+			CreateBuffer(bufferSize, VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT, VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT, m_cameraUniforms[flightIndex], m_cameraUniformsMemory[flightIndex]);
 			/* 只进行映射而不释放, 称为持久映射 */
 			/* 缓冲内存作为桥梁链接显存和CPU内存 */
-			vkMapMemory(m_deviceContext.device, m_uniformsMemory[flightIndex], 0, bufferSize, 0, &m_uniformsMapped[flightIndex]);
+			vkMapMemory(m_deviceContext.device, m_cameraUniformsMemory[flightIndex], 0, bufferSize, 0, &m_cameraUniformsMapped[flightIndex]);
 		}
 	}
 
-	void BufferContext::DestroyUniformBuffers()
+	void BufferContext::DestroyCameraUniformBuffers()
 	{
-		for (usize uniformIndex = 0; uniformIndex < m_uniforms.size(); uniformIndex++)
+		for (usize uniformIndex = 0; uniformIndex < m_cameraUniforms.size(); uniformIndex++)
 		{
-			vkDestroyBuffer(m_deviceContext.device, m_uniforms[uniformIndex], nullptr);
-			vkFreeMemory(m_deviceContext.device, m_uniformsMemory[uniformIndex], nullptr);
-			m_uniformsMapped[uniformIndex] = nullptr;
+			vkDestroyBuffer(m_deviceContext.device, m_cameraUniforms[uniformIndex], nullptr);
+			vkFreeMemory(m_deviceContext.device, m_cameraUniformsMemory[uniformIndex], nullptr);
+			m_cameraUniformsMapped[uniformIndex] = nullptr;
 		}
 
-		m_uniforms.clear();
-		m_uniformsMemory.clear();
-		m_uniformsMapped.clear();
+		m_cameraUniforms.clear();
+		m_cameraUniformsMemory.clear();
+		m_cameraUniformsMapped.clear();
+	}
+
+	void BufferContext::CreateLightUniformBuffers(usize MaxFlightFrame)
+	{
+		VkDeviceSize bufferSize = sizeof(IlluminateArrayInfo);
+
+		/* 只创建缓冲区并关联内存, 不正式更改顶点属性 */
+		m_lightUniforms.resize(MaxFlightFrame);
+		m_lightsUniformMemory.resize(MaxFlightFrame);
+		m_lightUniformsMapped.resize(MaxFlightFrame);
+
+		for (usize flightIndex = 0; flightIndex < MaxFlightFrame; flightIndex++)
+		{
+			CreateBuffer(bufferSize, VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT, VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT, m_lightUniforms[flightIndex], m_lightsUniformMemory[flightIndex]);
+			/* 只进行映射而不释放, 称为持久映射 */
+			/* 缓冲内存作为桥梁链接显存和CPU内存 */
+			vkMapMemory(m_deviceContext.device, m_lightsUniformMemory[flightIndex], 0, bufferSize, 0, &m_lightUniformsMapped[flightIndex]);
+		}
+	}
+
+	void BufferContext::DestroyLightUniformBuffers()
+	{
+		for (usize uniformIndex = 0; uniformIndex < m_lightUniforms.size(); uniformIndex++)
+		{
+			vkDestroyBuffer(m_deviceContext.device, m_lightUniforms[uniformIndex], nullptr);
+			vkFreeMemory(m_deviceContext.device, m_lightsUniformMemory[uniformIndex], nullptr);
+			m_lightUniformsMapped[uniformIndex] = nullptr;
+		}
+
+		m_lightUniforms.clear();
+		m_lightsUniformMemory.clear();
+		m_lightUniformsMapped.clear();
 	}
 
 	bool BufferContext::CreateBuffer(const VkDeviceSize& DeviceSize, const VkBufferUsageFlags& Usage, const VkMemoryPropertyFlags& Property, VkBuffer& OutBuffer, VkDeviceMemory& OutBufferMemory)
