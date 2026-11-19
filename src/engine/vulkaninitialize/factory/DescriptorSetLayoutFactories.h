@@ -7,8 +7,8 @@ namespace suz
 	/* 上层手写硬编码的工厂函数 */
 	namespace suz_descLayout
 	{
-		DescriptorSetLayoutSpec CreateCameraDescriptorSetLayoutSpec();
-		DescriptorSetLayoutSpec CreateLightDescriptorSetLayoutSpec();
+		DescriptorSetLayoutSpec CreateDefaultVertexDescriptorSetLayoutSpec();
+		DescriptorSetLayoutSpec CreateDefaultFragmentDescriptorSetLayoutSpec();
 
 		DescriptorSetLayoutSpec CreateBindlessDescriptorSetLayoutSpec();
 	}

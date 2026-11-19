@@ -42,6 +42,55 @@ namespace suz
 
 #pragma endregion
 
+	PipelineLayout::~PipelineLayout()
+	{
+		if (*m_isAlive)
+		{
+			SUZZA_LOG_ERROR("Class PipelineLayout Warning: 未调用Destroy手动销毁!");
+			Destroy();
+		}
+	}
+
+	bool PipelineLayout::Create(PipelineLayoutSpec& Spec)
+	{
+		return CreatePipelineLayout(Spec);
+	}
+
+	bool PipelineLayout::CreatePipelineLayout(PipelineLayoutSpec& Spec)
+	{
+		if (!Spec.deviceContext.DeviceValid())
+		{
+			SUZZA_LOG_ERROR("无法创建图形管线: 逻辑设备device不合法!");
+			return false;
+		}
+
+		m_deviceContext = Spec.deviceContext;
+
+		VkPipelineLayoutCreateInfo layoutCreateInfo = PipelineLayoutSpec::DefaultPipelineLayoutCreateInfo(Spec);
+		if (vkCreatePipelineLayout(Spec.deviceContext.device, &layoutCreateInfo, nullptr, &m_pipelineLayout) != VK_SUCCESS)
+		{
+			SUZZA_LOG_ERROR("创建管线布局失败!");
+			return false;
+		}
+
+		return true;
+	}
+
+	void PipelineLayout::Destroy()
+	{
+		if (!(*m_isAlive)) return;
+
+		if (!m_deviceContext.DeviceValid())
+		{
+			SUZZA_LOG_ERROR("资源销毁失败: 逻辑设备device不合法!");
+			return;
+		}
+
+		vkDestroyPipelineLayout(m_deviceContext.device, m_pipelineLayout, nullptr);
+
+		*m_isAlive = false;
+	}
+
 
 #pragma region PipelineSpec
 	PipelineConfigInfo PipelineSpec::DefaultPipelineConfigInfo()
@@ -180,34 +229,9 @@ namespace suz
 		}
 	}
 
-	bool Pipeline::Create(PipelineLayoutSpec& Spec)
-	{
-		return CreatePipelineLayout(Spec);
-	}
-
 	bool Pipeline::Create(PipelineSpec& Spec)
 	{
 		return CreateGraphicsPipeline(Spec);
-	}
-
-	bool Pipeline::CreatePipelineLayout(PipelineLayoutSpec& Spec)
-	{
-		if (!Spec.deviceContext.DeviceValid())
-		{
-			SUZZA_LOG_ERROR("无法创建图形管线: 逻辑设备device不合法!");
-			return false;
-		}
-
-		m_deviceContext = Spec.deviceContext;
-
-		VkPipelineLayoutCreateInfo layoutCreateInfo = PipelineLayoutSpec::DefaultPipelineLayoutCreateInfo(Spec);
-		if (vkCreatePipelineLayout(Spec.deviceContext.device, &layoutCreateInfo, nullptr, &m_pipelineLayout) != VK_SUCCESS)
-		{
-			SUZZA_LOG_ERROR("创建管线布局失败!");
-			return false;
-		}
-
-		return true;
 	}
 
 	bool Pipeline::CreateGraphicsPipeline(PipelineSpec& Spec)
@@ -260,7 +284,6 @@ namespace suz
 		}
 
 		vkDestroyPipeline(m_deviceContext.device, m_graphicsPipeline, nullptr);
-		vkDestroyPipelineLayout(m_deviceContext.device, m_pipelineLayout, nullptr);
 
 		*m_isAlive = false;
 	}

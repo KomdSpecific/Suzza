@@ -43,6 +43,7 @@ namespace suz
 	void CameraComponent::Update(float DeltaTime)
 	{
 		CameraViewportInfo viewportInfo{};
+		viewportInfo.cameraWorldLocation = glm::vec4(m_actorOwner->GetActorWorldLocation(), 1.0f);
 		viewportInfo.viewMatrix = GetViewMatrix();
 		viewportInfo.projectionMatrix = GetProjectionMatrix(m_aspect);
 

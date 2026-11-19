@@ -1,20 +1,13 @@
 #pragma once
 
+#if PRODUCTION_BUILD == 0
+
 #include <string>
-#include <type_traits>
 #include <iostream>
 
-#if PRODUCTION_BUILD == 0
 #define SUZZA_LOG_INFO(...) suz::SuzzaLogger::SuzLogInfo(__VA_ARGS__)
 #define SUZZA_LOG_WARN(...) suz::SuzzaLogger::SuzLogWarn(__VA_ARGS__)
 #define SUZZA_LOG_ERROR(...) suz::SuzzaLogger::SuzLogError(__VA_ARGS__)
-
-#else
-#define SUZZA_LOG_INFO(...) ((void)0)
-#define SUZZA_LOG_WARN(...) ((void)0)
-#define SUZZA_LOG_ERROR(...) ((void)0)
-
-#endif
 
 namespace suz
 {
@@ -50,3 +43,10 @@ namespace suz
 		}
 	};
 }
+
+#else
+#define SUZZA_LOG_INFO(...) ((void)0)
+#define SUZZA_LOG_WARN(...) ((void)0)
+#define SUZZA_LOG_ERROR(...) ((void)0)
+
+#endif

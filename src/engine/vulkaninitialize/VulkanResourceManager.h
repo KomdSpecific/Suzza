@@ -45,13 +45,14 @@ namespace suz
 
 		VulkanResourcePool<RenderPass> m_renderPasses = {};
 		VulkanResourcePool<DescriptorSetLayout> m_descriptorLayouts = {};
+		VulkanResourcePool<PipelineLayout> m_pipelineLayouts = {};
 		VulkanResourcePool<Pipeline> m_pipelines = {};
 
 		UniquePtr<SwapChain> m_swapChain = nullptr;
 		UniquePtr<CommandContext> m_commandContext = nullptr;
 		UniquePtr<BufferContext> m_bufferContext = nullptr;
-		std::unique_ptr<Descriptor> m_descriptor = nullptr;
-		std::unique_ptr<SyncObject> m_syncObject = nullptr;
+		UniquePtr<Descriptor> m_descriptor = nullptr;
+		UniquePtr<SyncObject> m_syncObject = nullptr;
 		UniquePtr<TextureSampler> m_textureSampler = nullptr;
 
 		DeviceContext m_deviceContext = {};
@@ -66,8 +67,15 @@ namespace suz
 		inline SyncObject* GetSyncObject() { return m_syncObject.get(); }
 
 		inline VulkanResourcePool<RenderPass>& GetRenderPasses() { return m_renderPasses; }
-		inline VulkanResourcePool<Pipeline>& GetPipelines() { return m_pipelines; }
 		inline VulkanResourcePool<DescriptorSetLayout>& GetDescriptorLayouts() { return m_descriptorLayouts; }
+		inline VulkanResourcePool<PipelineLayout>& GetPipelineLayouts() { return m_pipelineLayouts; }
+		inline VulkanResourcePool<Pipeline>& GetPipelines() { return m_pipelines; }
+
+		inline RenderPass* GetRenderPass(const String& ResourceName) { return m_renderPasses.GetResource(ResourceName); }
+		inline DescriptorSetLayout* GetDescriptorLayout(const String& ResourceName) { return m_descriptorLayouts.GetResource(ResourceName); }
+		inline PipelineLayout* GetPipelineLayout(const String& ResourceName) { return m_pipelineLayouts.GetResource(ResourceName); }
+		inline Pipeline* GetPipeline(const String& ResourceName) { return m_pipelines.GetResource(ResourceName); }
+
 		inline CommandContext* GetCommandContext() { return m_commandContext.get(); }
 		inline BufferContext* GetBufferContext() { return m_bufferContext.get(); }
 		inline TextureSampler* GetTextureSampler() { return m_textureSampler.get(); }

@@ -18,19 +18,28 @@ namespace suz
 
 	struct CameraViewportInfo
 	{
+		glm::vec4 cameraWorldLocation;
 		glm::mat4 viewMatrix;
 		glm::mat4 projectionMatrix;
 	};
 
-	static_assert(sizeof(CameraViewportInfo) == 128, "CameraViewportInfo的布局与vertexShader.vert的 uniform 不一致!");
+	static_assert(sizeof(CameraViewportInfo) % 16 == 0, "CameraViewportInfo的内存占用必须为16的倍数!");
+
 
 	struct IlluminateInfo
 	{
-		glm::vec4 lightLocation;
-		glm::vec4 lightColor;
+		glm::vec3 lightLocation;					// 光源位置
+		float lightRadius = 0;						// 光源影响半径
+		glm::vec3 lightColor;						// 光源颜色
+		float lightIntensity = 0;					// 光源亮度
+
+		/* 衰减参数 */
+		float Kc = 0;
+		float Kl = 0;
+		float Kq = 0;
+		float pad = 0;								// 内存对齐, 无意义
 	};
 
-	static_assert(offsetof(IlluminateInfo, IlluminateInfo::lightColor) == 16, "lightColor必须位于IlluminateInfo的偏移量64处!");
 	static_assert(sizeof(IlluminateInfo) % 16 == 0, "IlluminateInfo的内存占用必须为16的倍数!");
 
 	/* 最大支持光源数量 */

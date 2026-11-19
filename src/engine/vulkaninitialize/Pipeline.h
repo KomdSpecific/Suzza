@@ -34,6 +34,27 @@ namespace suz
 		static VkPipelineLayoutCreateInfo DefaultPipelineLayoutCreateInfo(const PipelineLayoutSpec& Spec);
 	};
 
+	class PipelineLayout : public VulkanResourceBase
+	{
+	public:
+		PipelineLayout() = default;
+		~PipelineLayout();
+
+		bool Create(PipelineLayoutSpec& Spec);
+		bool CreatePipelineLayout(PipelineLayoutSpec& Spec);
+
+		void Destroy();
+
+	private:
+		/* 必要资源句柄 */
+		DeviceContext m_deviceContext = {};
+
+		VkPipelineLayout m_pipelineLayout = {};
+
+	public:
+		inline const VkPipelineLayout& GetPipelineLayout() const { return m_pipelineLayout; }
+	};
+
 	struct PipelineSpec
 	{
 		PipelineSpec(
@@ -70,9 +91,7 @@ namespace suz
 		Pipeline() = default;
 		~Pipeline();
 
-		bool Create(PipelineLayoutSpec& Spec);
 		bool Create(PipelineSpec& Spec);
-		bool CreatePipelineLayout(PipelineLayoutSpec& Spec);
 		bool CreateGraphicsPipeline(PipelineSpec& Spec);
 
 		void Destroy();
@@ -84,10 +103,8 @@ namespace suz
 		DeviceContext m_deviceContext = {};
 
 		VkPipeline m_graphicsPipeline = {};
-		VkPipelineLayout m_pipelineLayout = {};
 
 	public:
 		inline const VkPipeline& GetGraphicsPipeline() const { return m_graphicsPipeline; }
-		inline const VkPipelineLayout& GetPipelineLayout() const { return m_pipelineLayout; }
 	};
 }

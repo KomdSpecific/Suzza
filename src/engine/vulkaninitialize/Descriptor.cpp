@@ -68,7 +68,7 @@ namespace suz
 
 		VulkanResourceManager& vkManager = Engine::GetVulkanResourceManager();
 
-		std::vector<VkDescriptorSetLayout> layouts(MAX_FRAMES_IN_FLIGHT, vkManager.GetDescriptorLayouts().GetResource("CameraDesc")->GetDescriptorLayout());
+		Vector<VkDescriptorSetLayout> layouts(MAX_FRAMES_IN_FLIGHT, vkManager.GetDescriptorLayouts().GetResource("DefaultVertexDesc")->GetDescriptorLayout());
 		VkDescriptorSetAllocateInfo allocateInfo{};
 		allocateInfo.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO;
 		allocateInfo.descriptorPool = m_sceneDescriptorPool;
@@ -114,7 +114,7 @@ namespace suz
 
 		VulkanResourceManager& vkManager = Engine::GetVulkanResourceManager();
 
-		Vector<VkDescriptorSetLayout> layouts(MAX_FRAMES_IN_FLIGHT, vkManager.GetDescriptorLayouts().GetResource("LightDesc")->GetDescriptorLayout());
+		Vector<VkDescriptorSetLayout> layouts(MAX_FRAMES_IN_FLIGHT, vkManager.GetDescriptorLayouts().GetResource("DefaultFragmentDesc")->GetDescriptorLayout());
 		VkDescriptorSetAllocateInfo allocateInfo{};
 		allocateInfo.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO;
 		allocateInfo.descriptorPool = m_sceneDescriptorPool;
@@ -157,7 +157,7 @@ namespace suz
 	void Descriptor::CreateBindlessDescriptorPool()
 	{
 		VkDescriptorPoolSize bindlessPoolSizes{};
-		bindlessPoolSizes.type = VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE;
+		bindlessPoolSizes.type = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
 		bindlessPoolSizes.descriptorCount = static_cast<uint32>(MAX_SAMPLED_TEXTURE_IMAGES_SLOTS);
 
 		VkDescriptorPoolCreateInfo poolCreateInfo{};

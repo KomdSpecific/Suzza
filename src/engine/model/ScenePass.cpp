@@ -56,14 +56,14 @@ namespace suz
 			/* 绑定描述符集合, 并从映射内存读取数据 */
 			/* 绑定摄像机描述符和Bindless描述符 */
 			vkCmdBindDescriptorSets(CommandBuffer,
-				VK_PIPELINE_BIND_POINT_GRAPHICS, stage.pipeline->GetPipelineLayout(),
+				VK_PIPELINE_BIND_POINT_GRAPHICS, stage.pipelineLayout->GetPipelineLayout(),
 				0, static_cast<uint32>(DescriptorSets.size()), DescriptorSets.data(),
 				0, nullptr
 			);
 
 			if (stage.pipelinePushConstant)
 			{
-				vkCmdPushConstants(CommandBuffer, stage.pipeline->GetPipelineLayout(), VK_SHADER_STAGE_VERTEX_BIT, 0, stage.constantSize, stage.pipelinePushConstant);
+				vkCmdPushConstants(CommandBuffer, stage.pipelineLayout->GetPipelineLayout(), VK_SHADER_STAGE_VERTEX_BIT, 0, stage.constantSize, stage.pipelinePushConstant);
 			}
 
 			if (!stage.drawList || stage.drawList->IsEmpty())
@@ -81,7 +81,7 @@ namespace suz
 
 				for (const ModelConstant& constant : modelConstants)
 				{
-					vkCmdPushConstants(CommandBuffer, stage.pipeline->GetPipelineLayout(), VK_SHADER_STAGE_VERTEX_BIT, 0, sizeof(ModelConstant), &constant);
+					vkCmdPushConstants(CommandBuffer, stage.pipelineLayout->GetPipelineLayout(), VK_SHADER_STAGE_VERTEX_BIT, 0, sizeof(ModelConstant), &constant);
 
 					/* 发出绘制命令 */
 					/* 告诉Vulkan使用索引缓冲区 */

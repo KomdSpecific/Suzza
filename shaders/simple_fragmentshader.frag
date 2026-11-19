@@ -5,8 +5,16 @@
 
 struct IlluminateInfo
 {
-	vec4 lightLocation;
-	vec4 lightColor;
+	vec3 lightLocation;
+	float lightRadius;
+	vec3 lightColor;
+	float lightIntensity;
+
+	/* 衰减参数 */
+	float Kc;
+	float Kl;
+	float Kq;
+	float pad;								// 内存对齐, 无意义
 };
 
 
@@ -19,15 +27,52 @@ layout (set = 1, binding = 0) uniform IlluminateArrayInfo
 layout (set = 2, binding = 0) uniform sampler2D bindlessTextures[];
 
 layout (location = 0) in vec3 worldPos;
-layout (location = 1) in vec3 fragNormal;
-layout (location = 2) in vec2 fragTexCoord;
-layout (location = 3) flat in uint textureSlot;
+layout (location = 1) in vec3 cameraLoc;
+layout (location = 2) in vec3 fragNormal;
+layout (location = 3) in vec2 fragTexCoord;
+layout (location = 4) flat in uint textureSlot;
 
 layout (location = 0) out vec4 outColor;
 
+// 高光幂次 当前暂时写死
+const float shininess = 32.0;
+// 高光颜色 初学先用白色高光 后续可改成材质specualr颜色
+const vec3 specularColor = vec3(1.0);
+
+vec3 CalculateLight(IlluminateInfo Light, vec3 CameraLoc, vec3 WorldPos, vec3 Normal, vec3 SurfaceBase)
+{
+	vec3 LightVector = normalize(Light.lightLocation - WorldPos);				// 计算光源方向向量
+	float distance = length(Light.lightLocation - WorldPos);
+
+	/* 光源半径剔除 超出范围直接置0不计算 */
+	if(distance > Light.lightRadius)
+	{
+		return vec3(0.0);
+	}
+
+	float diffuse = max(dot(Normal, LightVector), 0.0);
+	 
+	/* 距离衰减 */
+	float attenuation = 1.0 / (Light.Kc + Light.Kl * distance + Light.Kq * distance * distance);
+
+	/* 计算最终漫反射结果 */
+	/* 漫反射 * 物体基础颜色 * 光源颜色 * 光源亮度 * 光源衰减 */
+	vec3 finalDiffuse = diffuse * SurfaceBase * Light.lightColor * Light.lightIntensity * attenuation;
+
+
+	/* 高光计算模块 */
+	vec3 ViewVector = normalize(CameraLoc - WorldPos);							// 计算摄像机方向向量
+	vec3 HVector = normalize(LightVector + ViewVector);							// 计算半角向量
+	float specFactor = pow(max(dot(Normal, HVector), 0.0), shininess);
+	vec3 specular = specularColor * specFactor * Light.lightColor * Light.lightIntensity * attenuation;
+
+	return finalDiffuse + specular;
+}
+
 void main()
 {
-	vec3 NVector = normalize(fragNormal);							// 归一化法线向量
+	vec3 Normal = normalize(fragNormal);							// 归一化法线向量
+	vec3 cameraWorldLoc = cameraLoc;
 
 	/* 采样bindless纹理 物体基础颜色 */
 	vec4 texColor = texture(bindlessTextures[nonuniformEXT(textureSlot)], fragTexCoord);
@@ -37,18 +82,14 @@ void main()
 	/* 遍历所有有效光源, 叠加漫反射 */
 	for (uint i = 0; i < illuminateArray.lightCount; i++)
 	{
-		vec3 lightPos = illuminateArray.lights[i].lightLocation.xyz;
-		vec3 LVector = normalize(lightPos - worldPos);				// 计算光源方向向量
-
-		float diff = max(dot(NVector, LVector), 0.0);
-		/* 漫反射 = 点积 * 光源颜色, 累加到总光照 */
-		totalDiffuse += diff * illuminateArray.lights[i].lightColor.rgb;
+		/* 将漫反射累加到总光照 */
+		totalDiffuse += CalculateLight(illuminateArray.lights[i], cameraWorldLoc, worldPos, Normal, surfaceBase);
 	}
 
 	/* 简单环境光 避免背光面完全漆黑 */
 	vec3 ambient = 0.06f * surfaceBase;
-	/* 光照结果 * 物体纹理颜色 */
-	vec3 finalRGB = (ambient + totalDiffuse) * surfaceBase;
+	/* 光照结果 */
+	vec3 finalRGB = ambient + totalDiffuse;
 
 	outColor = vec4(finalRGB, texColor.a);
 }

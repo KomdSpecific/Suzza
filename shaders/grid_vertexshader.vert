@@ -6,8 +6,9 @@ layout (push_constant) uniform GridPush
 	mat4 ViewProjection;
 } gridData;
 
-layout (binding = 0) uniform CameraViewportInfo
+layout (set = 0, binding = 0) uniform CameraViewportInfo
 {
+	vec4 cameraLocation;
 	mat4 view;
 	mat4 projection;
 } cameraViewport;

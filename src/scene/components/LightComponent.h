@@ -30,5 +30,15 @@ namespace suz
 	private:
 		SUZZA_PROPERTY(Editability::Editable)
 		glm::vec3 m_lightColor = glm::vec3(1.0f);
+
+		SUZZA_PROPERTY(Editability::Editable)
+		float m_radius = 15.0f;								// 光源影响半径
+		SUZZA_PROPERTY(Editability::Editable)
+		float m_intensity = 1.0f;							// 光源亮度
+
+		/* 衰减系数 */
+		float m_Kc = 1.0f;
+		float m_Kl = 0.09f;
+		float m_Kq = 0.032f;
 	};
 }

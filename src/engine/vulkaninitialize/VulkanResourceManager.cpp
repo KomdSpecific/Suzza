@@ -79,19 +79,19 @@ namespace suz
 
 		/* ==================创建描述符布局================= */
 		{
-			DescriptorSetLayoutSpec cameraLayoutSpec = suz_descLayout::CreateCameraDescriptorSetLayoutSpec();
-			m_descriptorLayouts.CreateResource<DescriptorSetLayoutSpec>("CameraDesc", cameraLayoutSpec);
-			DescriptorSetLayoutSpec lightLayoutSpec = suz_descLayout::CreateLightDescriptorSetLayoutSpec();
-			m_descriptorLayouts.CreateResource<DescriptorSetLayoutSpec>("LightDesc", lightLayoutSpec);
+			DescriptorSetLayoutSpec vertexLayoutSpec = suz_descLayout::CreateDefaultVertexDescriptorSetLayoutSpec();
+			m_descriptorLayouts.CreateResource<DescriptorSetLayoutSpec>("DefaultVertexDesc", vertexLayoutSpec);
+			DescriptorSetLayoutSpec fragmentLayoutSpec = suz_descLayout::CreateDefaultFragmentDescriptorSetLayoutSpec();
+			m_descriptorLayouts.CreateResource<DescriptorSetLayoutSpec>("DefaultFragmentDesc", fragmentLayoutSpec);
 
 			DescriptorSetLayoutSpec bindlessLayoutSpec = suz_descLayout::CreateBindlessDescriptorSetLayoutSpec();
 			m_descriptorLayouts.CreateResource<DescriptorSetLayoutSpec>("BindlessDesc", bindlessLayoutSpec);
 		}
 
-		/* ====================1. 管线创建===================== */
+		/* ==================1. 主渲染管线创建================== */
 		{
 			PipelineLayoutSpec layoutSpec = suz_pipeline::CreateDefaultPipelineLayoutSpec();
-			m_pipelines.CreateResource<PipelineLayoutSpec>("DefaultPipeline", layoutSpec);
+			m_pipelineLayouts.CreateResource<PipelineLayoutSpec>("DefaultScenePipelineLayout", layoutSpec);
 
 			PipelineSpec pipelineSpec = suz_pipeline::CreateDefaultGraphicsPipelineSpec(
 				std::filesystem::path(FileSystem::GetShadersFolder() / "simple_vertexshader.vert.spv").string(),
@@ -101,9 +101,6 @@ namespace suz
 
 		/* =================2. 网格专属管线创建================= */
 		{
-			PipelineLayoutSpec layoutSpec = suz_pipeline::CreateDefaultPipelineLayoutSpec();
-			m_pipelines.CreateResource<PipelineLayoutSpec>("GridPipeline", layoutSpec);
-
 			PipelineSpec pipelineSpec = suz_pipeline::CreateDefaultGridPipelineSpec(
 				std::filesystem::path(FileSystem::GetShadersFolder() / "grid_vertexshader.vert.spv").string(),
 				std::filesystem::path(FileSystem::GetShadersFolder() / "grid_fragmentshader.frag.spv").string());
@@ -143,6 +140,7 @@ namespace suz
 		m_descriptor->Destroy();
 		m_bufferContext->Destroy();
 		m_pipelines.Destroy();
+		m_pipelineLayouts.Destroy();
 		m_descriptorLayouts.Destroy();
 		m_swapChain->Destroy();
 		m_renderPasses.Destroy();

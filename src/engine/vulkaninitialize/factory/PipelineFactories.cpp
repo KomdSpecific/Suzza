@@ -16,18 +16,18 @@ namespace suz
 			VulkanResourceManager& manager = Engine::GetVulkanResourceManager();
 
 			const DeviceContext& deviceContext = manager.GetDeviceContext();
-			const VkDescriptorSetLayout& cameraDescriptor = manager.GetDescriptorLayouts().GetResource("CameraDesc")->GetDescriptorLayout();
-			const VkDescriptorSetLayout& lightDescriptor = manager.GetDescriptorLayouts().GetResource("LightDesc")->GetDescriptorLayout();
-			const VkDescriptorSetLayout& bindlessDescriptor = manager.GetDescriptorLayouts().GetResource("BindlessDesc")->GetDescriptorLayout();
+			const VkDescriptorSetLayout& cameraDescriptorLayout = manager.GetDescriptorLayouts().GetResource("DefaultVertexDesc")->GetDescriptorLayout();
+			const VkDescriptorSetLayout& lightDescriptorLayout = manager.GetDescriptorLayouts().GetResource("DefaultFragmentDesc")->GetDescriptorLayout();
+			const VkDescriptorSetLayout& bindlessDescriptorLayout = manager.GetDescriptorLayouts().GetResource("BindlessDesc")->GetDescriptorLayout();
 
 			PipelineLayoutSpec spec(deviceContext);
 			spec.descriptorSetLayout.resize(3);
-			spec.descriptorSetLayout[0] = cameraDescriptor;								// set = 0
-			spec.descriptorSetLayout[1] = lightDescriptor;								// set = 1
-			spec.descriptorSetLayout[2] = bindlessDescriptor;							// set = 2
+			spec.descriptorSetLayout[0] = cameraDescriptorLayout;								// set = 0
+			spec.descriptorSetLayout[1] = lightDescriptorLayout;								// set = 1
+			spec.descriptorSetLayout[2] = bindlessDescriptorLayout;								// set = 2
 
 			spec.constantRage.resize(1);
-			spec.constantRage[0].stageFlags = VK_SHADER_STAGE_VERTEX_BIT;				// 推送常量给顶点着色器使用
+			spec.constantRage[0].stageFlags = VK_SHADER_STAGE_VERTEX_BIT;						// 推送常量给顶点着色器使用
 			spec.constantRage[0].offset = 0;
 			spec.constantRage[0].size = sizeof(ModelConstant);
 
@@ -40,7 +40,7 @@ namespace suz
 
 			const DeviceContext& deviceContext = manager.GetDeviceContext();
 			const VkRenderPass& renderPass = manager.GetRenderPasses().GetResource("DefaultRenderPass")->GetRenderPass();
-			const VkPipelineLayout& layout = manager.GetPipelines().GetResource("DefaultPipeline")->GetPipelineLayout();
+			const VkPipelineLayout& layout = manager.GetPipelineLayout("DefaultScenePipelineLayout")->GetPipelineLayout();
 
 			PipelineSpec spec(deviceContext, renderPass, layout);
 
@@ -86,7 +86,7 @@ namespace suz
 
 			const DeviceContext& deviceContext = manager.GetDeviceContext();
 			const VkRenderPass& renderPass = manager.GetRenderPasses().GetResource("DefaultRenderPass")->GetRenderPass();
-			const VkPipelineLayout& layout = manager.GetPipelines().GetResource("GridPipeline")->GetPipelineLayout();
+			const VkPipelineLayout& layout = manager.GetPipelineLayout("DefaultScenePipelineLayout")->GetPipelineLayout();
 
 			PipelineSpec spec(deviceContext, renderPass, layout);
 

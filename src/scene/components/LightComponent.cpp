@@ -21,8 +21,14 @@ namespace suz
 	void LightComponent::Update(float DeltaTime)
 	{
 		IlluminateInfo illuminate{};
-		illuminate.lightColor = glm::vec4(m_lightColor, 1.0f);
-		illuminate.lightLocation = glm::vec4(GetOwnerWorldLocation(), 1.0f);
+		illuminate.lightColor = m_lightColor;
+		illuminate.lightLocation = GetOwnerWorldLocation();
+		illuminate.lightRadius = m_radius;
+		illuminate.lightIntensity = m_intensity;
+
+		illuminate.Kc = m_Kc;
+		illuminate.Kl = m_Kl;
+		illuminate.Kq = m_Kq;
 
 		Engine::GetEngineInstance().GetRender()->SubmitIlluminate(illuminate);
 	}
@@ -33,6 +39,8 @@ namespace suz
 
 	glm::vec3 LightComponent::GetOwnerWorldLocation() const
 	{
+		if (!m_actorOwner) return glm::vec3(0.0f);
+
 		return m_actorOwner->GetActorWorldLocation();
 	}
 

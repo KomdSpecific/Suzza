@@ -7,7 +7,7 @@ namespace suz
 {
 	namespace suz_descLayout
 	{
-		DescriptorSetLayoutSpec CreateCameraDescriptorSetLayoutSpec()
+		DescriptorSetLayoutSpec CreateDefaultVertexDescriptorSetLayoutSpec()
 		{
 			VulkanResourceManager& manager = Engine::GetVulkanResourceManager();
 
@@ -26,7 +26,7 @@ namespace suz
 			return cameraSpec;
 		}
 
-		DescriptorSetLayoutSpec CreateLightDescriptorSetLayoutSpec()
+		DescriptorSetLayoutSpec CreateDefaultFragmentDescriptorSetLayoutSpec()
 		{
 			const VkDevice& device = Engine::GetVulkanResourceManager().GetDevice()->GetDevice();
 

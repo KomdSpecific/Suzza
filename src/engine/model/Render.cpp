@@ -24,7 +24,8 @@ namespace suz
 		m_bufferContext = vkManager.GetBufferContext();
 		m_descriptor = vkManager.GetDescriptor();
 
-		m_pipeline = vkManager.GetPipelines().GetResource("DefaultPipeline");
+		m_defaultPipelineLayout = vkManager.GetPipelineLayout("DefaultScenePipelineLayout");
+		m_defaultPipeline = vkManager.GetPipelines().GetResource("DefaultPipeline");
 		m_gridPipeline = vkManager.GetPipelines().GetResource("GridPipeline");
 
 		m_frameContext = std::make_unique<FrameContext>(device, swapChain, m_commandContext, syncObject);
@@ -78,10 +79,10 @@ namespace suz
 
 		/* 3. 组装 stage */
 		Vector<DrawStage> stage(2);
-		stage[0] = { m_pipeline,&m_drawList,nullptr,0 };
+		stage[0] = { m_defaultPipelineLayout, m_defaultPipeline,&m_drawList,nullptr,0 };
 
-		m_gridViewProjectionMatrix = glm::inverse(m_cameraViewportInfo.projectionMatrix * m_cameraViewportInfo.viewMatrix);
-		stage[1] = { m_gridPipeline,nullptr,&m_gridViewProjectionMatrix,sizeof(glm::mat4) };
+		glm::mat4 gridViewProjectionMatrix = glm::inverse(m_cameraViewportInfo.projectionMatrix * m_cameraViewportInfo.viewMatrix);
+		stage[1] = { m_defaultPipelineLayout, m_gridPipeline,nullptr,&gridViewProjectionMatrix,sizeof(glm::mat4) };
 
 		/* 4. 记录命令缓冲, 传入图像索引 */
 		m_scenePass->RecordCommandBuffer(

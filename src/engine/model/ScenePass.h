@@ -11,6 +11,7 @@ namespace suz
 {
 	class SwapChain;
 	class RenderPass;
+	class PipelineLayout;
 	class Pipeline;
 
 	struct ViewportConfigInfo
@@ -21,6 +22,7 @@ namespace suz
 
 	struct DrawStage
 	{
+		PipelineLayout* pipelineLayout = nullptr;
 		Pipeline* pipeline = nullptr;
 		DrawList* drawList = nullptr;
 

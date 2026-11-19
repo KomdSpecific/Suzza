@@ -1,5 +1,7 @@
 #include "SuzzaLog.h"
 
+#if PRODUCTION_BUILD == 0
+
 #include <cstdio>
 #include <cstdarg>
 
@@ -41,3 +43,4 @@ namespace suz
 		va_end(valueList);
 	}
 }
+#endif

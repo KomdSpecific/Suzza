@@ -5,6 +5,7 @@
 namespace suz
 {
 	class Mesh;
+	class PipelineLayout;
 	class Pipeline;
 	class CommandContext;
 	class BufferContext;
@@ -38,12 +39,15 @@ namespace suz
 
 		BindlessSlotsAllocator& m_bindlessSlotsAllocator;
 
-		Pipeline* m_pipeline;
-		DrawList m_drawList = {};
+		PipelineLayout* m_defaultPipelineLayout;
+		Pipeline* m_defaultPipeline;
 
 		Pipeline* m_gridPipeline;
-		glm::mat4 m_gridViewProjectionMatrix = glm::mat4(1.0f);
 
+		/* 渲染网格、材质等实体的列表 */
+		DrawList m_drawList = {};
+
+		/* 描述符上传数据 */
 		CameraViewportInfo m_cameraViewportInfo = {};
 		IlluminateArrayInfo m_illuminateArrayInfo = {};
 
