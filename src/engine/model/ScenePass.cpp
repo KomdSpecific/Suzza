@@ -63,7 +63,7 @@ namespace suz
 
 			if (stage.pipelinePushConstant)
 			{
-				vkCmdPushConstants(CommandBuffer, stage.pipelineLayout->GetPipelineLayout(), VK_SHADER_STAGE_VERTEX_BIT, 0, stage.constantSize, stage.pipelinePushConstant);
+				vkCmdPushConstants(CommandBuffer, stage.pipelineLayout->GetPipelineLayout(), VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT, 0, stage.constantSize, stage.pipelinePushConstant);
 			}
 
 			if (!stage.drawList || stage.drawList->IsEmpty())
@@ -81,7 +81,7 @@ namespace suz
 
 				for (const ModelConstant& constant : modelConstants)
 				{
-					vkCmdPushConstants(CommandBuffer, stage.pipelineLayout->GetPipelineLayout(), VK_SHADER_STAGE_VERTEX_BIT, 0, sizeof(ModelConstant), &constant);
+					vkCmdPushConstants(CommandBuffer, stage.pipelineLayout->GetPipelineLayout(), VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof(ModelConstant), &constant);
 
 					/* 发出绘制命令 */
 					/* 告诉Vulkan使用索引缓冲区 */

@@ -4,7 +4,10 @@
 layout (push_constant) uniform ModelPush
 {
 	mat4 model;
+	vec3 specularColor;
+	float shininess;
 	uint texSlot;
+	float pad[3];
 } modelData;
 
 layout (set = 0, binding = 0) uniform CameraViewportInfo
@@ -23,7 +26,6 @@ layout (location = 0) out vec3 worldPos;
 layout (location = 1) out vec3 cameraLoc;
 layout (location = 2) out vec3 fragNormal;
 layout (location = 3) out vec2 fragTexCoord;
-layout (location = 4) flat out uint textureSlot;
 
 void main()
 {
@@ -33,7 +35,6 @@ void main()
 	cameraLoc = cameraViewport.cameraLocation.xyz;
 	fragNormal = mat3(transpose(inverse(modelData.model))) * normal;
 	fragTexCoord = texCoord;
-	textureSlot = modelData.texSlot;
 	
 	gl_Position = cameraViewport.projection * cameraViewport.view * wPos;
 }

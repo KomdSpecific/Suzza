@@ -9,11 +9,13 @@ namespace suz
 	struct ModelConstant
 	{
 		glm::mat4 modelMatrix;
+		glm::vec3 specularColor;					// 高光幂次
+		float shininess;							// 高光颜色
 		uint32 slotIndex;
+		float pad[3];
 	};
 
-	static_assert(sizeof(ModelConstant) == 68, "ModelConstant布局与vertexShader.vert布局不一致!");
-	static_assert(offsetof(ModelConstant, ModelConstant::slotIndex) == 64, "slotIndex必须位于ModelConstant的偏移量64处!");
+	static_assert(sizeof(ModelConstant) == 96, "ModelConstant布局与vertexShader.vert布局不一致!");
 
 
 	struct CameraViewportInfo

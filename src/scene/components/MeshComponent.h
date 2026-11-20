@@ -33,5 +33,11 @@ namespace suz
 	private:
 		std::pair<MeshHandle, Mesh*> m_meshPair = {};
 		std::pair<MaterialHandle, Material*> m_materialPair = {};
+
+		SUZZA_PROPERTY(Editability::Editable)
+		glm::vec3 m_specularColor = glm::vec3(1.0f);
+
+		SUZZA_PROPERTY(Editability::Editable)
+		float m_shininess = 32.0f;
 	};
 }

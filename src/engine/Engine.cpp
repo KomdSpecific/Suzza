@@ -139,6 +139,12 @@ namespace suz
 
 			m_suzzaApplication->Update(deltaTime);
 
+#ifdef EDITOR
+			/* 编辑器上传程序信息 */
+			m_editorUI->DrawSurface(m_suzzaApplication.get());
+#endif
+
+
 			m_render->Draw(deltaTime);
 
 			/* 保证鼠标旧坐标和当前坐标相等 */

@@ -112,6 +112,9 @@ namespace suz
 		modelConstant.modelMatrix = m_actorOwner->GetActorModelMatrix();
 		modelConstant.slotIndex = m_materialPair.second->GetMaterialSlot();
 
+		modelConstant.specularColor = m_specularColor;
+		modelConstant.shininess = m_shininess;
+
 		/* 提交Mesh到渲染队列, 能够获取顶点、索引缓冲区 */
 		Engine::GetEngineInstance().GetRender()->SubmitMesh(m_meshPair.second, modelConstant);
 	}

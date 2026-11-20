@@ -25,9 +25,6 @@ namespace suz
 		RecordCommandBufferDelegate& engineDelegate = Engine::GetEngineInstance().GetRender()->GetScenePass()->GetRecordCommandBufferDelegate();
 		engineDelegate.Bind([this](const VkCommandBuffer& CommandBuffer)
 			{
-				SuzzaApplication* application = Engine::GetEngineInstance().GetApplication();
-
-				this->DrawSurface(application);
 				this->RecordDrawCommandBuffer(CommandBuffer);
 			});
 	}

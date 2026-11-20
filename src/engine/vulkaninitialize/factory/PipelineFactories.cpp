@@ -27,7 +27,8 @@ namespace suz
 			spec.descriptorSetLayout[2] = bindlessDescriptorLayout;								// set = 2
 
 			spec.constantRage.resize(1);
-			spec.constantRage[0].stageFlags = VK_SHADER_STAGE_VERTEX_BIT;						// 推送常量给顶点着色器使用
+			spec.constantRage[0].stageFlags =
+				VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT;						// 推送常量给顶点着色器使用
 			spec.constantRage[0].offset = 0;
 			spec.constantRage[0].size = sizeof(ModelConstant);
 

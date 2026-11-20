@@ -18,6 +18,15 @@ struct IlluminateInfo
 };
 
 
+layout (push_constant) uniform ModelPush
+{
+	mat4 model;
+	vec3 specularColor;
+	float shininess;
+	uint texSlot;
+	float pad[3];
+} modelData;
+
 layout (set = 1, binding = 0) uniform IlluminateArrayInfo
 {
 	IlluminateInfo lights[16];
@@ -30,14 +39,8 @@ layout (location = 0) in vec3 worldPos;
 layout (location = 1) in vec3 cameraLoc;
 layout (location = 2) in vec3 fragNormal;
 layout (location = 3) in vec2 fragTexCoord;
-layout (location = 4) flat in uint textureSlot;
 
 layout (location = 0) out vec4 outColor;
-
-// 高光幂次 当前暂时写死
-const float shininess = 32.0;
-// 高光颜色 初学先用白色高光 后续可改成材质specualr颜色
-const vec3 specularColor = vec3(1.0);
 
 vec3 CalculateLight(IlluminateInfo Light, vec3 CameraLoc, vec3 WorldPos, vec3 Normal, vec3 SurfaceBase)
 {
@@ -54,6 +57,10 @@ vec3 CalculateLight(IlluminateInfo Light, vec3 CameraLoc, vec3 WorldPos, vec3 No
 	 
 	/* 距离衰减 */
 	float attenuation = 1.0 / (Light.Kc + Light.Kl * distance + Light.Kq * distance * distance);
+	/* 窗函数: 防止高光在光照范围外仍生效 */
+	float window = Light.lightRadius > 0.0 ?
+		clamp(1.0 - pow(distance / Light.lightRadius, 4.0), 0.0, 1.0) : 1.0;
+	attenuation *= window * window;
 
 	/* 计算最终漫反射结果 */
 	/* 漫反射 * 物体基础颜色 * 光源颜色 * 光源亮度 * 光源衰减 */
@@ -62,9 +69,15 @@ vec3 CalculateLight(IlluminateInfo Light, vec3 CameraLoc, vec3 WorldPos, vec3 No
 
 	/* 高光计算模块 */
 	vec3 ViewVector = normalize(CameraLoc - WorldPos);							// 计算摄像机方向向量
-	vec3 HVector = normalize(LightVector + ViewVector);							// 计算半角向量
-	float specFactor = pow(max(dot(Normal, HVector), 0.0), shininess);
-	vec3 specular = specularColor * specFactor * Light.lightColor * Light.lightIntensity * attenuation;
+
+	float specFactor = 0.0;
+	if(diffuse > 0.0)
+	{
+		vec3 HVector = normalize(LightVector + ViewVector);							// 计算半角向量
+		specFactor = pow(max(dot(Normal, HVector), 0.0), max(modelData.shininess, 0.0));
+	}
+
+	vec3 specular = modelData.specularColor * specFactor * Light.lightColor * Light.lightIntensity * attenuation;
 
 	return finalDiffuse + specular;
 }
@@ -72,10 +85,9 @@ vec3 CalculateLight(IlluminateInfo Light, vec3 CameraLoc, vec3 WorldPos, vec3 No
 void main()
 {
 	vec3 Normal = normalize(fragNormal);							// 归一化法线向量
-	vec3 cameraWorldLoc = cameraLoc;
 
 	/* 采样bindless纹理 物体基础颜色 */
-	vec4 texColor = texture(bindlessTextures[nonuniformEXT(textureSlot)], fragTexCoord);
+	vec4 texColor = texture(bindlessTextures[nonuniformEXT(modelData.texSlot)], fragTexCoord);
 	vec3 surfaceBase = texColor.rgb;
 
 	vec3 totalDiffuse = vec3(0.0);									// 漫反射点积总和
@@ -83,7 +95,7 @@ void main()
 	for (uint i = 0; i < illuminateArray.lightCount; i++)
 	{
 		/* 将漫反射累加到总光照 */
-		totalDiffuse += CalculateLight(illuminateArray.lights[i], cameraWorldLoc, worldPos, Normal, surfaceBase);
+		totalDiffuse += CalculateLight(illuminateArray.lights[i], cameraLoc, worldPos, Normal, surfaceBase);
 	}
 
 	/* 简单环境光 避免背光面完全漆黑 */
