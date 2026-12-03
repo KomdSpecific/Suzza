@@ -1,5 +1,7 @@
 #include "EditorUI.h"
 #include "Engine.h"
+#include "RenderDevice.h"
+#include "SuzzaApplication.h"
 #include "imgui/ImGuiUIRender.h"
 #include "model/Render.h"
 #include "model/ScenePass.h"
@@ -11,22 +13,28 @@ namespace suz
 {
 	void EditorUI::Init(
 		GLFWwindow* window,
+		const uint32 ApiVersion,
 		const VkInstance& Instance,
 		const VkPhysicalDevice& PhysicalDevice, const VkDevice& Device,
 		uint32 GraphicsFamily, const VkQueue& GraphicsQueue,
 		const VkRenderPass& RenderPass,
-		const VkCommandPool& CommandPool)
+		const VkCommandPool& CommandPool,
+		IRenderDevice* RenderDevice
+	)
 	{
 		std::unique_ptr<ImGuiUIRender> uiRender = std::make_unique<ImGuiUIRender>();
-		uiRender->Init(window, Instance, PhysicalDevice, Device, GraphicsFamily, GraphicsQueue, RenderPass, CommandPool);
+		uiRender->Init(window, ApiVersion, Instance, PhysicalDevice, Device, GraphicsFamily, GraphicsQueue, RenderPass, CommandPool);
 		m_uiRender = std::unique_ptr<ImGuiUIRender>(std::move(uiRender));
 
+		Render* render = Engine::GetEngineInstance().GetRender();
 		/* 绑定记录命令缓冲区广播委托 */
-		RecordCommandBufferDelegate& engineDelegate = Engine::GetEngineInstance().GetRender()->GetScenePass()->GetRecordCommandBufferDelegate();
-		engineDelegate.Bind([this](const VkCommandBuffer& CommandBuffer)
+		RecordCommandBufferDelegate& delegate = render->GetScenePass()->GetRecordCommandBufferDelegate();
+		delegate.Bind([this](const VkCommandBuffer& CommandBuffer)
 			{
 				this->RecordDrawCommandBuffer(CommandBuffer);
 			});
+
+		m_sceneViewport.Init(RenderDevice, render, m_uiRender.get());
 	}
 
 	void EditorUI::BeginFrame()
@@ -38,6 +46,7 @@ namespace suz
 	{
 		DrawHierarchyPanel(Application);
 		DrawInspectorPanel();
+		DrawSceneViewportPanel();
 	}
 
 	void EditorUI::RecordDrawCommandBuffer(const VkCommandBuffer& CommandBuffer)
@@ -47,11 +56,8 @@ namespace suz
 
 	void EditorUI::Destroy()
 	{
-		if (!(*m_isAlive)) return;
-
+		m_sceneViewport.Destroy();
 		m_uiRender->Destroy();
-
-		*m_isAlive = false;
 	}
 
 	void EditorUI::DrawHierarchyPanel(SuzzaApplication* Application)
@@ -92,6 +98,11 @@ namespace suz
 		}
 
 		m_uiRender->EndWindow();
+	}
+
+	void EditorUI::DrawSceneViewportPanel()
+	{
+		m_sceneViewport.Draw();
 	}
 
 	void EditorUI::DrawActorTreeNode(Actor* TargetActor)

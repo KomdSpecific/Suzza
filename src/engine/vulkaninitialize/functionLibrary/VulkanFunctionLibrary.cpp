@@ -139,6 +139,84 @@ namespace suz
 #endif
 		return extensions;
 	}
+
+	void VulkanFunctionLibrary::CreateImage(
+		const VkPhysicalDevice& PhysicalDevice,
+		const VkDevice& Device,
+		uint32 Width, uint32 Height,
+		const VkFormat& Format,
+		const VkImageTiling& Tiling,
+		const VkImageUsageFlags& Usage, const VkMemoryPropertyFlags& Property,
+		VkImage& Image, VkDeviceMemory& ImageMemory
+	)
+	{
+		VkImageCreateInfo imageInfo{};
+		imageInfo.sType = VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO;
+		imageInfo.imageType = VK_IMAGE_TYPE_2D;					// 图像设为2D视图
+		imageInfo.extent.width = Width;
+		imageInfo.extent.height = Height;
+		imageInfo.extent.depth = 1;								// 图像深度值为1
+		imageInfo.mipLevels = 1;								// 不生成mipmap
+		imageInfo.arrayLayers = 1;								// 单层图像
+		imageInfo.format = Format;								// 像素格式
+		imageInfo.tiling = Tiling;								// 像素在显存中的排列方式
+		imageInfo.usage = Usage;								// 图像用途标记, 驱动对此优化
+		imageInfo.initialLayout = VK_IMAGE_LAYOUT_UNDEFINED;	// 初始布局: 无有效数据(后期进行布局转换)
+		imageInfo.samples = VK_SAMPLE_COUNT_1_BIT;				// 1个多重采样
+		imageInfo.sharingMode = VK_SHARING_MODE_EXCLUSIVE;		// 单队列独占: 性能最优
+
+		if (vkCreateImage(Device, &imageInfo, nullptr, &Image) != VK_SUCCESS)
+		{
+			SUZZA_LOG_ERROR("创建图像失败!");
+			return;
+		}
+
+		/* 查询图像显存需求 */
+		VkMemoryRequirements memoryRequire{};
+		vkGetImageMemoryRequirements(Device, Image, &memoryRequire);
+
+		/* 分配符合需求的显存 */
+		VkMemoryAllocateInfo allocateInfo{};
+		allocateInfo.sType = VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO;
+		allocateInfo.allocationSize = memoryRequire.size;		// 设置显存大小
+		/* 查找符合 "内存类型位掩码 + 属性要求" 的显存类型索引 */
+		allocateInfo.memoryTypeIndex = FindMemoryType(PhysicalDevice, memoryRequire.memoryTypeBits, Property);
+
+		if (vkAllocateMemory(Device, &allocateInfo, nullptr, &ImageMemory) != VK_SUCCESS)
+		{
+			SUZZA_LOG_ERROR("分配图像显存失败!");
+			return;
+		}
+
+		/* 将显存绑定到图像 */
+		/* 索引为0: 将整张图像绑定一整块显存*/
+		vkBindImageMemory(Device, Image, ImageMemory, 0);
+	}
+
+	VkImageView VulkanFunctionLibrary::CreateImageView(const VkDevice& Device, const VkImage& Image, const VkFormat& Format, const VkImageAspectFlags& AspectFlags)
+	{
+		VkImageViewCreateInfo viewCreateInfo{};
+		viewCreateInfo.sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO;
+		viewCreateInfo.viewType = VK_IMAGE_VIEW_TYPE_2D;				// 设为2D视图
+		viewCreateInfo.image = Image;									// 设置源图像
+		viewCreateInfo.format = Format;
+
+		/* 子资源范围: 指定图像中可见的部分 */
+		viewCreateInfo.subresourceRange.aspectMask = AspectFlags;		// 可见通道面
+		viewCreateInfo.subresourceRange.baseMipLevel = 0;				// 起始mip层级
+		viewCreateInfo.subresourceRange.levelCount = 1;					// 层级数量
+		viewCreateInfo.subresourceRange.baseArrayLayer = 0;				// 起始图层
+		viewCreateInfo.subresourceRange.layerCount = 1;					// 图层数量
+
+		VkImageView imageView{};
+		if (vkCreateImageView(Device, &viewCreateInfo, nullptr, &imageView) != VK_SUCCESS)
+		{
+			SUZZA_LOG_ERROR("创建图像视图失败!");
+			return imageView;
+		}
+
+		return imageView;
+	}
 	
 	bool VulkanFunctionLibrary::CheckValidationSupport(const Vector<const char*>& ValidationLayers)
 	{

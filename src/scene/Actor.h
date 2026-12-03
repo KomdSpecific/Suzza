@@ -60,7 +60,7 @@ namespace suz
 		/* 获取Actor组件 */
 		template<typename Comp>
 		Comp* GetActorComponent();
-		std::vector<Component*>& GetAllActorComponents();
+		std::vector<Component*> &GetAllActorComponents();
 
 #pragma region Transform
 		SUZZA_FUNCTION(m_location, EFunctionType::SetterFunc)
@@ -98,7 +98,8 @@ namespace suz
 	private:
 		std::string m_actorName = {};
 
-		std::vector<Component*> m_components = {};
+		std::vector<UniquePtr<Component>> m_components = {};
+		Vector<Component*> m_exposedComponents = {};
 
 		Actor* m_parentActor = nullptr;
 		std::vector<Actor*> m_childActors = {};
@@ -136,7 +137,9 @@ namespace suz
 	{
 		if constexpr (std::is_base_of_v<Component, Comp>)
 		{
-			m_components.push_back(static_cast<Component*>(TargetComponent));
+			Component* comp = static_cast<Component*>(TargetComponent);
+			m_components.push_back(UniquePtr<Component>(comp));
+			m_exposedComponents.push_back(comp);
 
 			return true;
 		}
@@ -152,11 +155,11 @@ namespace suz
 		/* 获取组件对应的ID */
 		uint16 typeId = Component::GetStaticComponentId<Comp>();
 
-		for (Component* comp : m_components)
+		for (UniquePtr<Component>& comp : m_components)
 		{
 			if (comp->GetComponentId() == typeId)
 			{
-				return comp;
+				return comp.get();
 			}
 		}
 

@@ -1,23 +1,17 @@
 #include "ScenePass.h"
 #include "model/Mesh.h"
+#include "RhiTypes.h"
 #include "vulkaninitialize/Pipeline.h"
-#include "vulkaninitialize/SwapChain.h"
-#include "vulkaninitialize/RenderPass.h"
 
 #include "debug/SuzzaLog.h"
 
 namespace suz
 {
-	ScenePass::ScenePass(SwapChain* InSwapChain, RenderPass* InRenderPass)
-		: m_swapChain(InSwapChain), m_renderPass(InRenderPass)
-	{
-	}
-
 	ScenePass::~ScenePass()
 	{
 	}
 
-	void ScenePass::RecordCommandBuffer(const VkCommandBuffer& CommandBuffer, const Vector<VkDescriptorSet>& DescriptorSets, const Vector<DrawStage>& Stages, uint8 ImageIndex)
+	void ScenePass::BeginRecordCommandBuffer(const VkCommandBuffer& CommandBuffer)
 	{
 		VkCommandBufferBeginInfo commandBegin{};
 		commandBegin.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO;
@@ -27,20 +21,25 @@ namespace suz
 		if (vkBeginCommandBuffer(CommandBuffer, &commandBegin) != VK_SUCCESS)
 		{
 			SUZZA_LOG_ERROR("开始记录命令缓冲区失败!");
-			return;
 		}
+	}
 
-		/* 配置背景颜色 */
-		Vector<VkClearValue> clearValues(2);
-		clearValues[0].color = { 0.0f,0.0f,0.0f,1.0f };								// 设置颜色清除值 (背景颜色)
-		clearValues[1].depthStencil = { 1.0f,0 };									// 深度 + 模板清除值
-
+	void ScenePass::RecordPassCommandBuffer(
+		const VkCommandBuffer& CommandBuffer,
+		const RenderTargetInfo& RenderInfo,
+		const ViewportConfig& Viewport,
+		const Vector<VkDescriptorSet>& DescriptorSets,
+		const Vector<DrawStage>& Stages,
+		const Vector<VkClearValue>& ClearValues,
+		bool bDrawUI
+	)
+	{
 		/* 配置渲染通道信息 */
-		VkRenderPassBeginInfo renderPassBegin = DefaultBeginRenderPass(clearValues, ImageIndex);
+		VkRenderPassBeginInfo renderPassBegin = CreateBeginRenderPass(RenderInfo, ClearValues);
 		/* 将命令缓冲区和渲染通道绑定 */
 		vkCmdBeginRenderPass(CommandBuffer, &renderPassBegin, VK_SUBPASS_CONTENTS_INLINE);
 
-		ViewportConfigInfo viewportConfig = DefaultViewportConfig();
+		ViewportConfigInfo viewportConfig = CreateViewportConfig(Viewport);
 		/* 设置图形视口和裁剪矩形区域 */
 		vkCmdSetViewport(CommandBuffer, 0, 1, &viewportConfig.viewport);
 		vkCmdSetScissor(CommandBuffer, 0, 1, &viewportConfig.scissor);
@@ -91,10 +90,17 @@ namespace suz
 		}
 
 		/* 广播执行命令缓冲区委托 */
-		m_commandBufferDelegate.Execute(CommandBuffer);
+		if (bDrawUI)
+		{
+			m_commandBufferDelegate.Execute(CommandBuffer);
+		}
 
 		/* 结束渲染通道 */
 		vkCmdEndRenderPass(CommandBuffer);
+	}
+
+	void ScenePass::EndRecordCommandBuffer(const VkCommandBuffer& CommandBuffer)
+	{
 		/* 结束记录命令缓冲区 */
 		if (vkEndCommandBuffer(CommandBuffer) != VK_SUCCESS)
 		{
@@ -102,16 +108,16 @@ namespace suz
 		}
 	}
 
-	VkRenderPassBeginInfo ScenePass::DefaultBeginRenderPass(const Vector<VkClearValue>& ClearValues, uint8 ImageIndex)
+	VkRenderPassBeginInfo ScenePass::CreateBeginRenderPass(const RenderTargetInfo& RenderConfig, const Vector<VkClearValue>& ClearValues)
 	{
 		/* 配置渲染通道信息 */
 		VkRenderPassBeginInfo renderPassInfo{};
 		renderPassInfo.sType = VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO;
-		renderPassInfo.renderPass = m_renderPass->GetRenderPass();
-		renderPassInfo.framebuffer = m_swapChain->GetFrameBuffer(ImageIndex).GetFrameBuffer();
+		renderPassInfo.renderPass = static_cast<VkRenderPass>(RenderConfig.renderPass);
+		renderPassInfo.framebuffer = static_cast<VkFramebuffer>(RenderConfig.framebuffer);
 
-		renderPassInfo.renderArea.offset = { 0,0 };									// 定义加载原点 (加载矩形左上角)
-		renderPassInfo.renderArea.extent = m_swapChain->GetSwapChainExtent();
+		renderPassInfo.renderArea.offset = { RenderConfig.offset.x,RenderConfig.offset.y };					// 定义加载原点 (加载矩形左上角)
+		renderPassInfo.renderArea.extent = { RenderConfig.extent.Width,RenderConfig.extent.Height };
 
 		/* 配置背景颜色 */
 		renderPassInfo.clearValueCount = static_cast<uint32>(ClearValues.size());
@@ -120,23 +126,21 @@ namespace suz
 		return renderPassInfo;
 	}
 
-	ViewportConfigInfo ScenePass::DefaultViewportConfig()
+	ViewportConfigInfo ScenePass::CreateViewportConfig(const ViewportConfig& Viewport)
 	{
-		VkExtent2D swapChainExtent = m_swapChain->GetSwapChainExtent();
-
 		ViewportConfigInfo viewport{};
 		/* 配置视口信息, 定义管线坐标映射到图像的输出坐标 */
-		viewport.viewport.x = 0.0f;
-		viewport.viewport.y = 0.0f;
+		viewport.viewport.x = static_cast<float>(Viewport.viewport.offset.x);
+		viewport.viewport.y = static_cast<float>(Viewport.viewport.offset.y);
 		/* 定义视口宽度和高度 */
-		viewport.viewport.width = static_cast<float>(swapChainExtent.width);
-		viewport.viewport.height = static_cast<float>(swapChainExtent.height);
-		viewport.viewport.minDepth = 0.0f;
-		viewport.viewport.maxDepth = 1.0f;
+		viewport.viewport.width = static_cast<float>(Viewport.viewport.extent.Width);
+		viewport.viewport.height = static_cast<float>(Viewport.viewport.extent.Height);
+		viewport.viewport.minDepth = Viewport.viewportMinDepth;
+		viewport.viewport.maxDepth = Viewport.viewportMaxDepth;
 
 		/* 定义裁剪矩形, 在窗口裁剪出extent大小 */
-		viewport.scissor.offset = { 0,0 };
-		viewport.scissor.extent = { swapChainExtent.width,swapChainExtent.height };
+		viewport.scissor.offset = { Viewport.scissor.offset.x,Viewport.scissor.offset.y };
+		viewport.scissor.extent = { Viewport.scissor.extent.Width,Viewport.scissor.extent.Height };
 
 		return viewport;
 	}

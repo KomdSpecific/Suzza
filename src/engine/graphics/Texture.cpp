@@ -9,14 +9,15 @@
 
 namespace suz
 {
-	Texture::Texture(const VkDevice& Device)
-		: m_device(Device)
+	Texture::Texture()
+		: m_device(Engine::GetVulkanResourceManager().GetDevice()->GetDevice()),
+		m_physcialDevice(Engine::GetVulkanResourceManager().GetPhysicalDevice()->GetPhysicalDevice())
 	{
 	}
 
 	Texture::~Texture()
 	{
-		if (*m_isAlive)
+		if (m_isAlive)
 		{
 			SUZZA_LOG_ERROR("Class Texture Warning: 未调用Destroy手动销毁!");
 			Destroy();
@@ -31,95 +32,14 @@ namespace suz
 
 	void Texture::Destroy()
 	{
-		if (!(*m_isAlive)) return;
+		if (!m_isAlive) return;
 
 		vkDestroyImageView(m_device, m_textureImageView, nullptr);
 
 		vkDestroyImage(m_device, m_textureImage, nullptr);
 		vkFreeMemory(m_device, m_textureMemory, nullptr);
 
-		*m_isAlive = false;
-	}
-
-	void Texture::CreateImage(uint32_t Width, uint32_t Height,
-		const VkFormat& Format,
-		const VkImageTiling& Tiling,
-		const VkImageUsageFlags& Usage, const VkMemoryPropertyFlags& Properties,
-		VkImage& Image, VkDeviceMemory& ImageMemory)
-	{
-		/* 定义图像创建信息 */
-		VkImageCreateInfo imageInfo{};
-		imageInfo.sType = VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO;
-		imageInfo.imageType = VK_IMAGE_TYPE_2D;					// 图像设为2D视图
-		imageInfo.extent.width = Width;
-		imageInfo.extent.height = Height;
-		imageInfo.extent.depth = 1;								// 图像深度值为1
-		imageInfo.mipLevels = 1;								// 不生成mipmap
-		imageInfo.arrayLayers = 1;								// 单层图像
-		imageInfo.format = Format;								// 像素格式
-		imageInfo.tiling = Tiling;								// 像素在显存中的排列方式
-		imageInfo.initialLayout = VK_IMAGE_LAYOUT_UNDEFINED;	// 初始布局: 无有效数据(后期进行布局转换)
-		imageInfo.usage = Usage;								// 图像用途标记, 驱动对此优化
-		imageInfo.samples = VK_SAMPLE_COUNT_1_BIT;				// 无多重采样
-		imageInfo.sharingMode = VK_SHARING_MODE_EXCLUSIVE;		// 单队列独占: 性能最优
-
-		const DeviceContext& deviceContext = Engine::GetVulkanResourceManager().GetDeviceContext();
-		VkDevice device = deviceContext.device;
-
-		if (vkCreateImage(device, &imageInfo, nullptr, &Image) != VK_SUCCESS)
-		{
-			SUZZA_LOG_ERROR("创建图像失败!");
-			return;
-		}
-
-		/* 查询图像显存需求 */
-		VkMemoryRequirements memoryRequire{};
-		vkGetImageMemoryRequirements(device, Image, &memoryRequire);
-
-		/* 分配符合需求的显存 */
-		VkMemoryAllocateInfo allocateInfo{};
-		allocateInfo.sType = VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO;
-		allocateInfo.allocationSize = memoryRequire.size;		// 设置显存大小
-		/* 查找符合 "内存类型位掩码 + 属性要求" 的显存类型索引 */
-		allocateInfo.memoryTypeIndex = VulkanFunctionLibrary::FindMemoryType(deviceContext.physicalDevice, memoryRequire.memoryTypeBits, Properties);
-
-		if (vkAllocateMemory(device, &allocateInfo, nullptr, &ImageMemory) != VK_SUCCESS)
-		{
-			SUZZA_LOG_ERROR("分配图像显存失败!");
-			return;
-		}
-
-		/* 将显存绑定到图像 */
-		/* 索引为0: 将整张图像绑定一整块显存*/
-		vkBindImageMemory(device, Image, ImageMemory, 0);
-	}
-
-	VkImageView Texture::CreateImageView(const VkImage& Image, const VkFormat& Format, const VkImageAspectFlags& AspectFlags)
-	{
-		VkImageViewCreateInfo imageCreateInfo{};
-		imageCreateInfo.sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO;
-		imageCreateInfo.image = Image;									// 设置源图像
-		imageCreateInfo.viewType = VK_IMAGE_VIEW_TYPE_2D;				// 设为2D视图
-		imageCreateInfo.format = Format;
-
-		/* 子资源范围: 指定图像中可见的部分 */
-		imageCreateInfo.subresourceRange.aspectMask = AspectFlags;		// 可见通道面
-		imageCreateInfo.subresourceRange.baseMipLevel = 0;				// 起始mip层级
-		imageCreateInfo.subresourceRange.levelCount = 1;				// 层级数量
-		imageCreateInfo.subresourceRange.baseArrayLayer = 0;			// 起始图层
-		imageCreateInfo.subresourceRange.layerCount = 1;				// 图层数量
-
-		VulkanResourceManager& vkManager = Engine::GetVulkanResourceManager();
-		VkDevice device = vkManager.GetDevice()->GetDevice();
-
-		VkImageView imageView{};
-		if (vkCreateImageView(device, &imageCreateInfo, nullptr, &imageView) != VK_SUCCESS)
-		{
-			SUZZA_LOG_ERROR("创建图像视图失败!");
-			return imageView;
-		}
-
-		return imageView;
+		m_isAlive = false;
 	}
 
 	void Texture::UpdateTextureSlot(uint16 SlotIndex)
@@ -161,7 +81,11 @@ namespace suz
 		/* 清理原始像素数组 */
 		Engine::GetImageLoaderManager().UnLoadImage(image);
 
-		CreateImage(image.texWidth, image.texHeight, VK_FORMAT_R8G8B8A8_SRGB,
+		VulkanFunctionLibrary::CreateImage(
+			m_physcialDevice,
+			m_device,
+			image.texWidth, image.texHeight,
+			VK_FORMAT_R8G8B8A8_SRGB,
 			VK_IMAGE_TILING_OPTIMAL, VK_IMAGE_USAGE_TRANSFER_DST_BIT | VK_IMAGE_USAGE_SAMPLED_BIT, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT,
 			m_textureImage, m_textureMemory
 		);
@@ -179,6 +103,6 @@ namespace suz
 
 	void Texture::CreateTextureImageView()
 	{
-		m_textureImageView = CreateImageView(m_textureImage, VK_FORMAT_R8G8B8A8_SRGB, VK_IMAGE_ASPECT_COLOR_BIT);
+		m_textureImageView = VulkanFunctionLibrary::CreateImageView(m_device, m_textureImage, VK_FORMAT_R8G8B8A8_SRGB, VK_IMAGE_ASPECT_COLOR_BIT);
 	}
 }

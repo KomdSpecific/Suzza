@@ -24,7 +24,7 @@ namespace suz
 		/* 子通道 */
 		VkSubpassDescription subpass{};
 		/* 子通道依赖 */
-		VkSubpassDependency subpassDependency{};
+		Vector<VkSubpassDependency> subpassDependencies{};
 
 		static VkRenderPassCreateInfo DefaultRenderPassCreateInfo(RenderPassSpec& Spec);
 	};

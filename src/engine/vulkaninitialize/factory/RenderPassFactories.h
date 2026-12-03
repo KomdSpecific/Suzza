@@ -1,4 +1,4 @@
-﻿#pragma once
+#pragma once
 
 #include "vulkaninitialize/RenderPass.h"
 
@@ -8,6 +8,7 @@ namespace suz
 
 	namespace suz_renderpass
 	{
-		RenderPassSpec CreateDefaultRenderPassSpec(const DeviceContext& Context, const VkFormat& SwapChainFormat);
+		RenderPassSpec CreateDefaultRenderPassSpec(const DeviceContext& Context, const VkFormat& SwapChainFormat, const VkFormat& DepthFormat);
+		RenderPassSpec CreateSceneViewportRenderPassSpec(const DeviceContext& Context, const VkFormat& SwapChainFormat, const VkFormat& DepthFormat);
 	}
 }

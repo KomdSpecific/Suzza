@@ -4,6 +4,9 @@
 #include <cstdarg>
 
 #ifdef EDITOR
+#include <imgui.h>
+#include <imgui_impl_glfw.h>
+#include <imgui_impl_vulkan.h>
 
 namespace suz
 {
@@ -98,8 +101,41 @@ namespace suz
 		ImGui_ImplVulkan_RenderDrawData(ImGui::GetDrawData(), CommandBuffer);
 	}
 
+#pragma region SCENE_VIEWPORT_RENDER
+	void ImGuiUIRender::DockSpace()
+	{
+		ImGui::DockSpaceOverViewport(0, ImGui::GetMainViewport());
+	}
+
+	void ImGuiUIRender::Image(const uint64 TextureId, const float Width, const float Height)
+	{
+		ImGui::Image(static_cast<ImTextureID>(TextureId), ImVec2(Width, Height));
+	}
+
+	void ImGuiUIRender::GetContentRegionAvail(float* OutWidth, float* OutHeight)
+	{
+		ImVec2 avail = ImGui::GetContentRegionAvail();
+		*OutWidth = avail.x;
+		*OutHeight = avail.y;
+	}
+
+	void ImGuiUIRender::GetFrameBufferScale(float* OutX, float* OutY)
+	{
+		ImVec2 scale = ImGui::GetIO().DisplayFramebufferScale;
+		*OutX = scale.x;
+		*OutY = scale.y;
+	}
+
+	bool ImGuiUIRender::IsWindowHovered()
+	{
+		return ImGui::IsWindowHovered();
+	}
+
+#pragma endregion
+
 #pragma region LifeCycle
 	void ImGuiUIRender::Init(GLFWwindow* window,
+		const uint32 ApiVersion,
 		const VkInstance& Instance,
 		const VkPhysicalDevice& PhysicalDevice, const VkDevice& Device,
 		uint32 GraphicsFamily, const VkQueue& GraphicsQueue,
@@ -117,6 +153,7 @@ namespace suz
 
 		/* Vulkan初始化结构体 */
 		ImGui_ImplVulkan_InitInfo vk_init_info{};
+		vk_init_info.ApiVersion = ApiVersion;
 		vk_init_info.Instance = Instance;
 		vk_init_info.PhysicalDevice = PhysicalDevice;
 		vk_init_info.Device = Device;
@@ -125,6 +162,8 @@ namespace suz
 		vk_init_info.PipelineCache = VK_NULL_HANDLE;
 		vk_init_info.DescriptorPoolSize = 1000;
 		vk_init_info.PipelineInfoMain.RenderPass = RenderPass;
+		vk_init_info.PipelineInfoMain.Subpass = 0;
+		vk_init_info.PipelineInfoMain.MSAASamples = VK_SAMPLE_COUNT_1_BIT;
 		vk_init_info.MinImageCount = 2;
 		vk_init_info.ImageCount = MAX_FRAMES_IN_FLIGHT;
 
@@ -133,13 +172,9 @@ namespace suz
 
 	void ImGuiUIRender::Destroy()
 	{
-		if (!(*m_isAlive)) return;
-
 		ImGui_ImplVulkan_Shutdown();
 		ImGui_ImplGlfw_Shutdown();
 		ImGui::DestroyContext();
-
-		*m_isAlive = false;
 	}
 
 #pragma endregion

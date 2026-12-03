@@ -17,8 +17,8 @@ namespace suz
 		renderPassInfo.pAttachments = Spec.attachmentDesc.data();
 		renderPassInfo.subpassCount = 1;
 		renderPassInfo.pSubpasses = &Spec.subpass;
-		renderPassInfo.dependencyCount = 1;
-		renderPassInfo.pDependencies = &Spec.subpassDependency;
+		renderPassInfo.dependencyCount = static_cast<uint32>(Spec.subpassDependencies.size());
+		renderPassInfo.pDependencies = Spec.subpassDependencies.empty() ? nullptr : Spec.subpassDependencies.data();
 
 		return renderPassInfo;
 	}

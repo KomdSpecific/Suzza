@@ -8,8 +8,7 @@ namespace suz
 {
 	Material::Material(const std::string& FilePath)
 	{
-		const VkDevice& device = Engine::GetVulkanResourceManager().GetDevice()->GetDevice();
-		m_texture = std::make_unique<Texture>(device);
+		m_texture = std::make_unique<Texture>();
 
 		m_texture->InitTexture(FilePath);
 	}

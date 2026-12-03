@@ -1,8 +1,7 @@
 #include "SwapChain.h"
 #include "Engine.h"
-#include "VulkanResourceManager.h"
 #include "MainWindow.h"
-#include "graphics/Texture.h"
+#include "CommandContext.h"
 #include "factory/SwapChainFactories.h"
 #include "functionLibrary/VulkanFunctionLibrary.h"
 
@@ -224,7 +223,9 @@ namespace suz
 		VkFormat depthFormat = VulkanFunctionLibrary::FindDepthFormat(m_deviceContext.physicalDevice);
 
 		/* 创建深度缓冲图像并分配设备本地显存 */
-		Texture::CreateImage(
+		VulkanFunctionLibrary::CreateImage(
+			m_deviceContext.physicalDevice,
+			m_deviceContext.device,
 			m_swapChainExtent.width, m_swapChainExtent.height,
 			depthFormat,
 			VK_IMAGE_TILING_OPTIMAL,							// 最优平铺 GPU访问性能最高
@@ -235,7 +236,7 @@ namespace suz
 		);
 
 		/* 创建深度图像视图, 只可见深度面 */
-		m_depthImageView = Texture::CreateImageView(m_depthImage, depthFormat, VK_IMAGE_ASPECT_DEPTH_BIT);
+		m_depthImageView = VulkanFunctionLibrary::CreateImageView(m_deviceContext.device, m_depthImage, depthFormat, VK_IMAGE_ASPECT_DEPTH_BIT);
 
 		/* 将图像从未定义转换为 "深度模板附件最优" 布局 */
 		/* 未定义布局: 新建图像无有效数据, 转换时不保留旧内容, 性能最优 */
@@ -255,8 +256,6 @@ namespace suz
 			FrameBufferSpec spec(m_deviceContext, m_renderPass);
 			spec.swapChainExtent = m_swapChainExtent;
 			spec.attachments = { m_swapChainImageViews[frameIndex],m_depthImageView };
-
-			VkFramebufferCreateInfo framebufferInfo = FrameBufferSpec::DefaultFrameBufferCreateInfo(spec);
 			
 			m_frameBuffers[frameIndex] = std::make_unique<FrameBuffer>();
 			if (!m_frameBuffers[frameIndex]->Create(spec))

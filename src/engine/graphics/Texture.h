@@ -1,31 +1,20 @@
 #pragma once
 
-#include "BaseObject.h"
 #include "SuzzaTypes.h"
 
 #include <vulkan/vulkan.h>
 
 namespace suz
 {
-	class Texture : public BaseObject
+	class Texture
 	{
 	public:
-		Texture(const VkDevice& Device);
+		Texture();
 		~Texture();
 
 		void InitTexture(const std::string FilePath = "");
 
-		virtual void Destroy() override;
-
-		/* 创建图像 */
-		static void CreateImage(uint32_t Width, uint32_t Height,
-			const VkFormat& Format,
-			const VkImageTiling& Tiling,
-			const VkImageUsageFlags& Usage, const VkMemoryPropertyFlags& Properties,
-			VkImage& Image, VkDeviceMemory& ImageMemory);
-
-		/* 创建图像视图 */
-		static VkImageView CreateImageView(const VkImage& Image, const VkFormat& Format, const VkImageAspectFlags& AspectFlags);
+		void Destroy();
 
 		void UpdateTextureSlot(uint16 SlotIndex);
 
@@ -33,11 +22,14 @@ namespace suz
 		void CreateTextureImage(const std::string FilePath);		// 创建纹理图像
 		void CreateTextureImageView();								// 创建纹理图像视图
 
-		const VkDevice& m_device;
+		VkPhysicalDevice m_physcialDevice;
+		VkDevice m_device;
 
 		VkImage m_textureImage = {};
 		VkDeviceMemory m_textureMemory = {};
 		VkImageView m_textureImageView = {};
+
+		bool m_isAlive = true;
 
 	public:
 		inline const VkImage& GetTextureImage() const { return m_textureImage; }

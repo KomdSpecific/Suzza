@@ -4,8 +4,10 @@
 
 namespace suz
 {
+	class VulkanResourceManager;
+
 	namespace suz_instance
 	{
-		VulkanInstanceSpec CreateDefaultVulkanInstance();
+		VulkanInstanceSpec CreateDefaultVulkanInstance(VulkanResourceManager& ResourceManager);
 	}
 }

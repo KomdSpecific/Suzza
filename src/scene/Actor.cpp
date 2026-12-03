@@ -20,7 +20,7 @@ namespace suz
 
 	void Actor::BeginPlay()
 	{
-		for (Component* comp : m_components)
+		for (UniquePtr<Component>& comp : m_components)
 		{
 			comp->BeginPlay();
 		}
@@ -33,7 +33,7 @@ namespace suz
 
 	void Actor::Update(float DeltaTime)
 	{
-		for (Component* comp : m_components)
+		for (UniquePtr<Component>& comp : m_components)
 		{
 			comp->Update(DeltaTime);
 		}
@@ -54,13 +54,11 @@ namespace suz
 		m_childActors.clear();
 
 		/* 销毁Actor下的组件 */
-		for (Component* comp : m_components)
+		for (UniquePtr<Component>& comp : m_components)
 		{
 			comp->Destroy();
-
-			/* 内存回收 */
-			delete comp;
 		}
+
 		m_components.clear();
 
 		SetParentActor(nullptr);
@@ -85,7 +83,7 @@ namespace suz
 
 	void Actor::BatchRegisterAllSubComponents()
 	{
-		for (Component* comp : m_components)
+		for (UniquePtr<Component>& comp : m_components)
 		{
 			comp->RegisterOwnerActor(this);
 		}
@@ -136,7 +134,7 @@ namespace suz
 
 	std::vector<Component*>& Actor::GetAllActorComponents()
 	{
-		return m_components;
+		return m_exposedComponents;
 	}
 
 	void Actor::SetActorLocation(const glm::vec3& NewLocation)

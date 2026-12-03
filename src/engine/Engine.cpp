@@ -9,10 +9,10 @@
 #include "SuzzaApplication.h"
 #include "editor/EditorUI.h"
 #include "ReflectionInfo.h"
+#include "vulkan/VulkanRenderDevice.h"
 
 #include "debug/SuzzaLog.h"
 
-#include <stdexcept>
 #include <glm/gtc/matrix_transform.hpp>
 
 namespace suz
@@ -95,20 +95,32 @@ namespace suz
 		/* 显式处理窗口大小调整, 某些情况导致窗口大小更改但交换链没有重建导致无法渲染整个窗口 */
 		m_mainWindow->BindOnFrameBufferResizeCallback();
 
+		/* 渲染设备初始化 */
+		UniquePtr<VulkanRenderDevice> vulkanRenderDevice = UniquePtr<VulkanRenderDevice>(new VulkanRenderDevice());
+		if (!vulkanRenderDevice->Init(m_vkResourceManager))
+		{
+			SUZZA_LOG_ERROR("渲染设备初始化失败!");
+			return false;
+		}
+		m_renderDevice = std::move(vulkanRenderDevice);
+
 		/* 渲染每帧实例初始化 */
 		m_render = std::make_unique<Render>();
+		m_render->SetRenderDevice(m_renderDevice.get());
 
 #ifdef EDITOR
 		m_editorUI = std::make_unique<EditorUI>();
 		m_editorUI->Init(
 			m_mainWindow->GetMainWindow(),
+			m_vkResourceManager.API_VERSION,
 			m_vkResourceManager.GetVulkanInstance()->GetVulkanInstance(),
 			m_vkResourceManager.GetPhysicalDevice()->GetPhysicalDevice(),
 			m_vkResourceManager.GetDevice()->GetDevice(),
 			m_vkResourceManager.GetDevice()->GetGraphicsFamily(),
 			m_vkResourceManager.GetDevice()->GetGraphicsQueue(),
 			m_vkResourceManager.GetRenderPasses().GetResource("DefaultRenderPass")->GetRenderPass(),
-			m_vkResourceManager.GetCommandContext()->GetCommandPool()
+			m_vkResourceManager.GetCommandContext()->GetCommandPool(),
+			m_renderDevice.get()
 		);
 #endif
 
@@ -137,15 +149,14 @@ namespace suz
 			float deltaTime = std::chrono::duration<float>(now - m_lastTime).count();
 			m_lastTime = now;
 
-			m_suzzaApplication->Update(deltaTime);
-
 #ifdef EDITOR
 			/* 编辑器上传程序信息 */
 			m_editorUI->DrawSurface(m_suzzaApplication.get());
 #endif
 
+			m_suzzaApplication->Update(deltaTime);
 
-			m_render->Draw(deltaTime);
+			m_render->Draw();
 
 			/* 保证鼠标旧坐标和当前坐标相等 */
 			inputManager.SetMouseOldLocation(inputManager.GetMouseCurrentLocation());
@@ -159,6 +170,8 @@ namespace suz
 	{
 		m_suzzaApplication->Destroy();
 
+		/* 必须在 ImGui 关停之前释放 RT/纹理 */
+		m_render->DestroySceneViewport();
 #ifdef EDITOR
 		m_editorUI->Destroy();
 #endif
@@ -188,5 +201,10 @@ namespace suz
 	Render* Engine::GetRender()
 	{
 		return m_render.get();
+	}
+
+	IRenderDevice* suz::Engine::GetRenderDevice()
+	{
+		return m_renderDevice.get();
 	}
 }

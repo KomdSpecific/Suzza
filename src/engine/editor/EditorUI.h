@@ -1,28 +1,36 @@
 #pragma once
 
-#include "BaseObject.h"
 #include "SuzzaTypes.h"
-#include "SuzzaApplication.h"
 #include "UIRender.h"
+#include "SceneViewport.h"
 
 #ifdef EDITOR
 #include <GLFW/glfw3.h>
 #include <vulkan/vulkan.h>
 
+class SuzzaApplication;
+
 namespace suz
 {
 	struct FieldInfo;
+
+	class Actor;
+	class IRenderDevice;
+	class SceneViewport;
 	
-	class EditorUI : public BaseObject
+	class EditorUI
 	{
 	public:
 		void Init(
 			GLFWwindow* window,
+			const uint32 ApiVersion,
 			const VkInstance& Instance,
 			const VkPhysicalDevice& PhysicalDevice, const VkDevice& Device,
 			uint32 GraphicsFamily, const VkQueue& GraphicsQueue,
 			const VkRenderPass& RenderPass,
-			const VkCommandPool& CommandPool);
+			const VkCommandPool& CommandPool,
+			IRenderDevice* RenderDevice
+		);
 
 		void BeginFrame();
 
@@ -30,11 +38,12 @@ namespace suz
 
 		void RecordDrawCommandBuffer(const VkCommandBuffer& CommandBuffer);
 
-		virtual void Destroy() override;
+		void Destroy();
 
 	private:
 		void DrawHierarchyPanel(SuzzaApplication* Application);
 		void DrawInspectorPanel();
+		void DrawSceneViewportPanel();
 
 		void DrawActorTreeNode(Actor* TargetActor);
 
@@ -44,6 +53,8 @@ namespace suz
 
 		std::unique_ptr<IUIRender> m_uiRender = nullptr;
 		Actor* m_selectedActor = nullptr;
+
+		SceneViewport m_sceneViewport;
 	};
 }
 #endif

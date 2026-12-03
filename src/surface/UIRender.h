@@ -1,11 +1,7 @@
 #pragma once
 
-#include "BaseObject.h"
-
 #ifdef EDITOR
 #include <vulkan/vulkan.h>
-#include <glm/vec2.hpp>
-#include <glm/vec3.hpp>
 
 namespace suz
 {
@@ -18,7 +14,7 @@ namespace suz
 		UITreeNodeFlags_SpanAvailWidth = 1 << 11
 	};
 
-	class IUIRender : public BaseObject
+	class IUIRender
 	{
 	public:
 		~IUIRender() = default;
@@ -48,6 +44,18 @@ namespace suz
 		/* 帧生命周期 */
 		virtual void BeginFrame() = 0;
 		virtual void RecordDrawCommandBuffer(const VkCommandBuffer& CommandBuffer) = 0;
+
+#pragma region SCENE_VIEWPORT_RENDER
+		/* 视口渲染 */
+		virtual void DockSpace() = 0;
+		virtual void Image(const uint64 TextureId, const float Width, const float Height) = 0;
+		virtual void GetContentRegionAvail(float* OutWidth, float* OutHeight) = 0;
+		virtual void GetFrameBufferScale(float* OutX, float* OutY) = 0;
+		virtual bool IsWindowHovered() = 0;
+
+#pragma endregion
+
+		virtual void Destroy() = 0;
 	};
 }
 #endif

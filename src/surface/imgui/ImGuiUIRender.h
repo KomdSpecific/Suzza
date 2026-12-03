@@ -4,9 +4,8 @@
 #include "UIRender.h"
 
 #ifdef EDITOR
-#include <imgui.h>
-#include <imgui_impl_glfw.h>
-#include <imgui_impl_vulkan.h>
+
+struct GLFWwindow;
 
 namespace suz
 {
@@ -37,8 +36,19 @@ namespace suz
 		virtual void BeginFrame() override;
 		virtual void RecordDrawCommandBuffer(const VkCommandBuffer& CommandBuffer) override;
 
+#pragma region SCENE_VIEWPORT_RENDER
+		/* 视口渲染 */
+		virtual void DockSpace() override;
+		virtual void Image(const uint64 TextureId, const float Width, const float Height) override;
+		virtual void GetContentRegionAvail(float* OutWidth, float* OutHeight) override;
+		virtual void GetFrameBufferScale(float* OutX, float* OutY) override;
+		virtual bool IsWindowHovered() override;
+
+#pragma endregion
+
 #pragma region LifeCycle
 		void Init(GLFWwindow* window,
+			const uint32 ApiVersion,
 			const VkInstance& Instance,
 			const VkPhysicalDevice& PhysicalDevice, const VkDevice& Device,
 			uint32 GraphicsFamily, const VkQueue& GraphicsQueue,

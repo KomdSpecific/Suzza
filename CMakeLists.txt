@@ -44,8 +44,13 @@ if (MSVC)
 
 	set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Release>:Release>")
 	set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+
+	string(REPLACE "/GR" "" CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS}")
+	add_compile_options(/GR-)
 else()
 	add_compile_options(-mavx2 -mfma)
+
+	add_compile_options(-fno-rtti)
 endif()
 
 find_package(Vulkan REQUIRED)
@@ -55,6 +60,11 @@ find_package(Vulkan REQUIRED)
 add_subdirectory(shared)
 
 add_subdirectory(src/core)
+add_subdirectory(src/engine)
+add_subdirectory(src/reflection)
+add_subdirectory(src/render)
+add_subdirectory(src/scene)
+add_subdirectory(src/surface)
 
 add_subdirectory(thirdparty/cgltf)
 add_subdirectory(thirdparty/glfw)
@@ -142,23 +152,56 @@ add_custom_target(GenerateReflectionCode
 # -------------------------------------------------------------
 
 
-file(GLOB_RECURSE MY_SOURCES CONFIGURE_DEPENDS
-	"${CMAKE_CURRENT_SOURCE_DIR}/src/main.cpp"
-	"${CMAKE_CURRENT_SOURCE_DIR}/src/SuzzaApplication.cpp"
-	"${CMAKE_CURRENT_SOURCE_DIR}/src/engine/*.cpp"
-	"${CMAKE_CURRENT_SOURCE_DIR}/src/scene/*.cpp"
-	"${CMAKE_CURRENT_SOURCE_DIR}/src/surface/*.cpp"
-	"${CMAKE_CURRENT_SOURCE_DIR}/src/reflection/*.cpp"
-	"${CMAKE_CURRENT_SOURCE_DIR}/tool/ReflectGenerated/generated/*.cpp"
-)
 
 # 将源代码添加到此项目的可执行文件。
-add_executable("${CMAKE_PROJECT_NAME}")
+add_executable("${CMAKE_PROJECT_NAME}" "${CMAKE_CURRENT_SOURCE_DIR}/src/main.cpp")
 set_property(TARGET "${CMAKE_PROJECT_NAME}" PROPERTY CXX_STANDARD 20)
 # 让可执行程序依赖 shaders 目标：编译app前自动编译着色器
 add_dependencies("${CMAKE_PROJECT_NAME}" shaders GenerateReflectionCode)
+
 # 设置项目源码
-target_sources("${CMAKE_PROJECT_NAME}" PRIVATE ${MY_SOURCES})
+#file(GLOB_RECURSE SUZZA_SOURCES CONFIGURE_DEPENDS
+#	"${CMAKE_CURRENT_SOURCE_DIR}/tool/ReflectGenerated/generated/*.cpp"
+#)
+#target_sources("${CMAKE_PROJECT_NAME}" PRIVATE ${SUZZA_SOURCES})
+
+
+
+# ----------------------- 应用程序独立库 ------------------------
+add_library(Suzza_Application)
+target_sources(Suzza_Application PRIVATE
+	"${CMAKE_CURRENT_SOURCE_DIR}/src/SuzzaApplication.cpp"
+)
+
+target_include_directories(Suzza_Application PUBLIC
+	"${CMAKE_CURRENT_SOURCE_DIR}/src"
+)
+
+target_link_libraries(Suzza_Application PRIVATE
+	Suzza_Scene_Moudle
+)
+# ------------------------------------------------------------
+
+
+
+# ----------------------- 反射代码独立库 -----------------------
+add_library(Suzza_Reflect_Generated)
+file(GLOB_RECURSE GENERATED_SOURCES CONFIGURE_DEPENDS
+	"${CMAKE_CURRENT_SOURCE_DIR}/tool/ReflectGenerated/generated/*.cpp"
+)
+target_sources(Suzza_Reflect_Generated PRIVATE ${GENERATED_SOURCES})
+
+target_include_directories(Suzza_Reflect_Generated PUBLIC
+	"${CMAKE_CURRENT_SOURCE_DIR}/tool/ReflectGenerated/generated"
+)
+
+target_link_libraries(Suzza_Reflect_Generated PRIVATE
+	Suzza_Shared_Moudle
+	Suzza_Scene_Moudle
+	Suzza_Reflect_Moudle
+)
+
+# ------------------------------------------------------------
 
 if(MSVC)
 	
@@ -183,15 +226,6 @@ elseif(APPLE OR UNIX)	# MacOS / Linux
 
 endif()
 
-target_include_directories("${CMAKE_PROJECT_NAME}" PUBLIC
-	"${CMAKE_CURRENT_SOURCE_DIR}/src"
-	"${CMAKE_CURRENT_SOURCE_DIR}/src/engine"
-	"${CMAKE_CURRENT_SOURCE_DIR}/src/scene"
-	"${CMAKE_CURRENT_SOURCE_DIR}/src/surface"
-	"${CMAKE_CURRENT_SOURCE_DIR}/src/reflection"
-	"${CMAKE_CURRENT_SOURCE_DIR}/tool/ReflectGenerated/generated"
-)
-
 target_link_libraries("${CMAKE_PROJECT_NAME}" PRIVATE
 	Suzza_Options
 	glfw
@@ -201,8 +235,15 @@ target_link_libraries("${CMAKE_PROJECT_NAME}" PRIVATE
 	stb_image
 	cgltf
 
+	Suzza_Application
 	Suzza_Shared_Moudle
 	Suzza_Core_Moudle
+	Suzza_Engine_Moudle
+	Suzza_Scene_Moudle
+	Suzza_Reflect_Moudle
+	Suzza_Reflect_Generated
+	Suzza_UIRender_Moudle
+	Suzza_Render_Vulkan
 
 	Brocast_Delegate_Moudle
 	Image_Loader_Moudle

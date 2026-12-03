@@ -35,6 +35,9 @@ namespace suz
 			VK_EXT_DESCRIPTOR_INDEXING_EXTENSION_NAME
 		};
 
+		/* Vulkan API 版本 */
+		const uint32 API_VERSION = VK_API_VERSION_1_2;
+
 	private:
 		VulkanResourceManager(const VulkanResourceManager&) = delete;
 		VulkanResourceManager& operator=(const VulkanResourceManager&) = delete;

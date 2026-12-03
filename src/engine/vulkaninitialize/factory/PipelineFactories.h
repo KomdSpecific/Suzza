@@ -8,8 +8,8 @@ namespace suz
 	namespace suz_pipeline
 	{
 		PipelineLayoutSpec CreateDefaultPipelineLayoutSpec();
-		PipelineSpec CreateDefaultGraphicsPipelineSpec(const String& VertexFilePath, const String& FragmentFilePath);
+		PipelineSpec CreateDefaultGraphicsPipelineSpec(const String& VertexFilePath, const String& FragmentFilePath, const String& RenderPassName);
 
-		PipelineSpec CreateDefaultGridPipelineSpec(const String& VertexFilePath, const String& FragmentFilePath);
+		PipelineSpec CreateDefaultGridPipelineSpec(const String& VertexFilePath, const String& FragmentFilePath, const String& RenderPassName);
 	}
 }

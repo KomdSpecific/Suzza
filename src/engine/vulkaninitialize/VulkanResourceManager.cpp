@@ -8,6 +8,7 @@
 #include "factory/RenderPassFactories.h"
 #include "factory/CommandPoolFactories.h"
 #include "factory/SwapChainFactories.h"
+#include "vulkaninitialize/functionLibrary/VulkanFunctionLibrary.h"
 
 #include "debug/SuzzaLog.h"
 
@@ -18,7 +19,7 @@ namespace suz
 		/* ==================Vulkan初始化================== */
 		{
 			m_vulkanInstance = std::make_unique<VulkanInstance>();
-			VulkanInstanceSpec instanceSpec = suz_instance::CreateDefaultVulkanInstance();
+			VulkanInstanceSpec instanceSpec = suz_instance::CreateDefaultVulkanInstance(*this);
 			m_vulkanInstance->Create(instanceSpec);
 		}
 
@@ -67,8 +68,13 @@ namespace suz
 
 		/* ===================渲染通道创建================== */
 		{
-			RenderPassSpec renderPassSpec = suz_renderpass::CreateDefaultRenderPassSpec(m_deviceContext, swapChainSpec.surfaceFormat.format);
+			RenderPassSpec renderPassSpec = suz_renderpass::CreateDefaultRenderPassSpec(m_deviceContext,
+				swapChainSpec.surfaceFormat.format, VulkanFunctionLibrary::FindDepthFormat(m_deviceContext.physicalDevice));
 			m_renderPasses.CreateResource<RenderPassSpec>("DefaultRenderPass", renderPassSpec);
+
+			RenderPassSpec sceneViewportSpec = suz_renderpass::CreateSceneViewportRenderPassSpec(m_deviceContext,
+				swapChainSpec.surfaceFormat.format, VulkanFunctionLibrary::FindDepthFormat(m_deviceContext.physicalDevice));
+			m_renderPasses.CreateResource<RenderPassSpec>("SceneViewportRenderPass", sceneViewportSpec);
 		}
 
 		/* ===================创建交换链=================== */
@@ -95,7 +101,8 @@ namespace suz
 
 			PipelineSpec pipelineSpec = suz_pipeline::CreateDefaultGraphicsPipelineSpec(
 				std::filesystem::path(FileSystem::GetShadersFolder() / "simple_vertexshader.vert.spv").string(),
-				std::filesystem::path(FileSystem::GetShadersFolder() / "simple_fragmentshader.frag.spv").string());
+				std::filesystem::path(FileSystem::GetShadersFolder() / "simple_fragmentshader.frag.spv").string(),
+				"DefaultRenderPass");
 			m_pipelines.CreateResource<PipelineSpec>("DefaultPipeline", pipelineSpec);
 		}
 
@@ -103,8 +110,24 @@ namespace suz
 		{
 			PipelineSpec pipelineSpec = suz_pipeline::CreateDefaultGridPipelineSpec(
 				std::filesystem::path(FileSystem::GetShadersFolder() / "grid_vertexshader.vert.spv").string(),
-				std::filesystem::path(FileSystem::GetShadersFolder() / "grid_fragmentshader.frag.spv").string());
+				std::filesystem::path(FileSystem::GetShadersFolder() / "grid_fragmentshader.frag.spv").string(),
+				"DefaultRenderPass");
 			m_pipelines.CreateResource<PipelineSpec>("GridPipeline", pipelineSpec);
+		}
+
+		/* =================3. 场景视图管线创建================= */
+		{
+			PipelineSpec pipelineSpec = suz_pipeline::CreateDefaultGraphicsPipelineSpec(
+				std::filesystem::path(FileSystem::GetShadersFolder() / "simple_vertexshader.vert.spv").string(),
+				std::filesystem::path(FileSystem::GetShadersFolder() / "simple_fragmentshader.frag.spv").string(),
+				"SceneViewportRenderPass");
+			m_pipelines.CreateResource<PipelineSpec>("SceneViewportPipeline", pipelineSpec);
+
+			PipelineSpec pipelineGridSpec = suz_pipeline::CreateDefaultGridPipelineSpec(
+				std::filesystem::path(FileSystem::GetShadersFolder() / "grid_vertexshader.vert.spv").string(),
+				std::filesystem::path(FileSystem::GetShadersFolder() / "grid_fragmentshader.frag.spv").string(),
+				"SceneViewportRenderPass");
+			m_pipelines.CreateResource<PipelineSpec>("SceneViewportGridPipeline", pipelineGridSpec);
 		}
 
 		/* ==================创建缓冲上下文===================*/

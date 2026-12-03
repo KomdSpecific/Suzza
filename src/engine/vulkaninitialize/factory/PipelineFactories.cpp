@@ -35,12 +35,12 @@ namespace suz
 			return spec;
 		}
 
-		PipelineSpec CreateDefaultGraphicsPipelineSpec(const String& VertexFilePath, const String& FragmentFilePath)
+		PipelineSpec CreateDefaultGraphicsPipelineSpec(const String& VertexFilePath, const String& FragmentFilePath, const String& RenderPassName)
 		{
 			VulkanResourceManager& manager = Engine::GetVulkanResourceManager();
 
 			const DeviceContext& deviceContext = manager.GetDeviceContext();
-			const VkRenderPass& renderPass = manager.GetRenderPasses().GetResource("DefaultRenderPass")->GetRenderPass();
+			const VkRenderPass& renderPass = manager.GetRenderPasses().GetResource(RenderPassName)->GetRenderPass();
 			const VkPipelineLayout& layout = manager.GetPipelineLayout("DefaultScenePipelineLayout")->GetPipelineLayout();
 
 			PipelineSpec spec(deviceContext, renderPass, layout);
@@ -81,12 +81,12 @@ namespace suz
 			return spec;
 		}
 
-		PipelineSpec CreateDefaultGridPipelineSpec(const String& VertexFilePath, const String& FragmentFilePath)
+		PipelineSpec CreateDefaultGridPipelineSpec(const String& VertexFilePath, const String& FragmentFilePath, const String& RenderPassName)
 		{
 			VulkanResourceManager& manager = Engine::GetVulkanResourceManager();
 
 			const DeviceContext& deviceContext = manager.GetDeviceContext();
-			const VkRenderPass& renderPass = manager.GetRenderPasses().GetResource("DefaultRenderPass")->GetRenderPass();
+			const VkRenderPass& renderPass = manager.GetRenderPasses().GetResource(RenderPassName)->GetRenderPass();
 			const VkPipelineLayout& layout = manager.GetPipelineLayout("DefaultScenePipelineLayout")->GetPipelineLayout();
 
 			PipelineSpec spec(deviceContext, renderPass, layout);

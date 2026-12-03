@@ -9,10 +9,11 @@ DECLARE_SINGLE_DELEGATE_ONE_PARAM(RecordCommandBufferDelegate, VkCommandBuffer)
 
 namespace suz
 {
-	class SwapChain;
-	class RenderPass;
 	class PipelineLayout;
 	class Pipeline;
+
+	struct ViewportConfig;
+	struct RenderTargetInfo;
 
 	struct ViewportConfigInfo
 	{
@@ -34,20 +35,27 @@ namespace suz
 	class ScenePass
 	{
 	public:
-		ScenePass(SwapChain* InSwapChain, RenderPass* InRenderPass);
+		ScenePass() = default;
 		~ScenePass();
 
-		void RecordCommandBuffer(const VkCommandBuffer& CommandBuffer, const Vector<VkDescriptorSet>& DescriptorSets, const Vector<DrawStage>& Stages, uint8 ImageIndex);
+		void BeginRecordCommandBuffer(const VkCommandBuffer& CommandBuffer);
+		void RecordPassCommandBuffer(
+			const VkCommandBuffer& CommandBuffer,
+			const RenderTargetInfo& RenderInfo,
+			const ViewportConfig& Viewport,
+			const Vector<VkDescriptorSet>& DescriptorSets,
+			const Vector<DrawStage>& Stages,
+			const Vector<VkClearValue>& ClearValues,
+			bool bDrawUI
+		);
+		void EndRecordCommandBuffer(const VkCommandBuffer& CommandBuffer);
 
 	private:
-		VkRenderPassBeginInfo DefaultBeginRenderPass(const Vector<VkClearValue>& ClearValues, uint8 ImageIndex);
-		ViewportConfigInfo DefaultViewportConfig();
+		VkRenderPassBeginInfo CreateBeginRenderPass(const RenderTargetInfo& RenderConfig, const Vector<VkClearValue>& ClearValues);
+		ViewportConfigInfo CreateViewportConfig(const ViewportConfig& Viewport);
 
 		/* 命令缓冲区记录单播委托 */
 		RecordCommandBufferDelegate m_commandBufferDelegate;
-
-		SwapChain* m_swapChain = nullptr;
-		RenderPass* m_renderPass = nullptr;
 
 	public:
 		inline RecordCommandBufferDelegate& GetRecordCommandBufferDelegate() { return m_commandBufferDelegate; }

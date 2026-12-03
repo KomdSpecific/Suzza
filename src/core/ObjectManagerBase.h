@@ -3,11 +3,16 @@
 #include "SuzzaTypes.h"
 #include "HandleBase.h"
 
+#include <type_traits>
+
 namespace suz
 {
 	template<typename Obj>
 	class ObjectPoolBase
 	{
+		static_assert(std::is_trivially_destructible_v<Obj> || std::is_copy_constructible_v<Obj>,
+			"ObjectPoolBase 会随扩容拷贝元素; Obj析构函数中显式销毁内部资源的逻辑请改用 PointerPoolBase");
+
 	public:
 		ObjectPoolBase() = default;
 
@@ -60,12 +65,12 @@ namespace suz
 			return &objInfo.obj;
 		}
 
-		bool CheckValid(HandleBase ObjHandle)
+		bool CheckValid(HandleBase ObjHandle) const
 		{
 			if (ObjHandle.index >= m_objSlots.size())
 				return false;
 
-			ObjectInfo& objInfo = m_objSlots[ObjHandle.index];
+			const ObjectInfo& objInfo = m_objSlots[ObjHandle.index];
 			return objInfo.isAlive && (ObjHandle.generation == objInfo.generation);
 		}
 
@@ -150,12 +155,12 @@ namespace suz
 			return ptrInfo.ptr;
 		}
 
-		bool CheckValid(HandleBase ObjHandle)
+		bool CheckValid(HandleBase ObjHandle) const
 		{
 			if (ObjHandle.index >= m_ptrSlots.size())
 				return false;
 
-			ObjectPtrInfo& ptrInfo = m_ptrSlots[ObjHandle.index];
+			const ObjectPtrInfo& ptrInfo = m_ptrSlots[ObjHandle.index];
 			return ptrInfo.isAlive && (ptrInfo.generation == ObjHandle.generation) && ptrInfo.ptr;
 		}
 

@@ -17,6 +17,7 @@ namespace suz
 	class BindlessSlotsAllocator;
 	class ReflectionSystem;
 
+	class IRenderDevice;
 	class Render;
 	class EditorUI;
 
@@ -71,8 +72,10 @@ namespace suz
 		std::unique_ptr<SuzzaApplication> m_suzzaApplication = nullptr;
 		/* 存储上一次记录的时间 */
 		std::chrono::steady_clock::time_point m_lastTime;
+		/* 渲染设备 */
+		std::unique_ptr<IRenderDevice> m_renderDevice = nullptr;
 		/* 渲染每帧 */
-		std::unique_ptr<Render> m_render;
+		std::unique_ptr<Render> m_render = nullptr;
 
 #ifdef EDITOR
 		/* 编辑器UI */
@@ -84,6 +87,7 @@ namespace suz
 		SuzzaApplication* GetApplication();
 
 		Render* GetRender();
+		IRenderDevice* GetRenderDevice();
 
 		inline MainWindow* GetMainWindow() { return m_mainWindow.get(); }
 	};

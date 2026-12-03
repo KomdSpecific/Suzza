@@ -42,6 +42,23 @@ namespace suz
 
 		static Vector<const char*> GetRequiredExtensions();
 
+#pragma region IMAGE
+		/* 创建图像 */
+		static void CreateImage(
+			const VkPhysicalDevice& PhysicalDevice,
+			const VkDevice& Device,
+			uint32 Width, uint32 Height,
+			const VkFormat& Format,
+			const VkImageTiling& Tiling,
+			const VkImageUsageFlags& Usage, const VkMemoryPropertyFlags& Property,
+			VkImage& Image, VkDeviceMemory& ImageMemory
+		);
+
+		/* 创建图像视图 */
+		static VkImageView CreateImageView(const VkDevice& Device, const VkImage& Image, const VkFormat& Format, const VkImageAspectFlags& AspectFlags);
+
+#pragma endregion
+
 #pragma region DEBUG_MESSENGER
 		static bool CheckValidationSupport(const Vector<const char*>& ValidationLayers);
 

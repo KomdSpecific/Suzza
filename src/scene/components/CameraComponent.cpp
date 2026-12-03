@@ -1,6 +1,5 @@
 #include "CameraComponent.h"
 #include "Engine.h"
-#include "vulkaninitialize/VulkanResourceManager.h"
 #include "Actor.h"
 #include "model/Render.h"
 #include "math/Math.h"
@@ -20,36 +19,22 @@ namespace suz
 	{
 	}
 
-	void CameraComponent::UpdateWindowAspect(int Width, int Height)
-	{
-		if (Width <= 0 || Height <= 0)
-		{
-			m_aspect = 0;
-			return;
-		}
-
-		m_aspect = static_cast<float>(Width) / static_cast<float>(Height);
-	}
-
 	void CameraComponent::BeginPlay()
 	{
-		Engine& engInstance = Engine::GetEngineInstance();
-		m_aspect = static_cast<float>(engInstance.WIDTH) / static_cast<float>(engInstance.HEIGHT);
-
-		/* 绑定委托 */
-		engInstance.GetMainWindow()->GetWindowSizeChangedDelegate().Bind<ThisClass>(this, &ThisClass::UpdateWindowAspect);
 	}
 
 	void CameraComponent::Update(float DeltaTime)
 	{
+		Render* render = Engine::GetEngineInstance().GetRender();
+
 		CameraViewportInfo viewportInfo{};
 		viewportInfo.cameraWorldLocation = glm::vec4(m_actorOwner->GetActorWorldLocation(), 1.0f);
 		viewportInfo.viewMatrix = GetViewMatrix();
-		viewportInfo.projectionMatrix = GetProjectionMatrix(m_aspect);
+		viewportInfo.projectionMatrix = GetProjectionMatrix(render->GetViewportAspect());
 
 		viewportInfo.projectionMatrix[1][1] *= -1;
 
-		Engine::GetEngineInstance().GetRender()->SubmitCameraViewport(viewportInfo);
+		render->SubmitCameraViewport(viewportInfo);
 	}
 
 	void CameraComponent::Destroy()
