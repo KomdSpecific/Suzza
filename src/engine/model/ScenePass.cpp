@@ -1,7 +1,7 @@
 #include "ScenePass.h"
 #include "model/Mesh.h"
 #include "RhiTypes.h"
-#include "vulkaninitialize/Pipeline.h"
+#include "Pipeline.h"
 
 #include "debug/SuzzaLog.h"
 

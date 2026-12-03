@@ -1,6 +1,6 @@
 #include "Engine.h"
 #include "file/Filesystem.h"
-#include "vulkaninitialize/VulkanResourceManager.h"
+#include "VulkanResourceManager.h"
 #include "model/ModelResourceManager.h"
 #include "model/Render.h"
 #include "ImageLoaderManager.h"
@@ -9,7 +9,7 @@
 #include "SuzzaApplication.h"
 #include "editor/EditorUI.h"
 #include "ReflectionInfo.h"
-#include "vulkan/VulkanRenderDevice.h"
+#include "VulkanRenderDevice.h"
 
 #include "debug/SuzzaLog.h"
 
@@ -86,7 +86,7 @@ namespace suz
 		m_mainWindow = std::make_unique<MainWindow>(WIDTH, HEIGHT, "Suzza Engine");
 
 		/* Vulkan初始化 */
-		if (!m_vkResourceManager.InitVulkan())
+		if (!m_vkResourceManager.InitVulkan(m_mainWindow->GetMainWindow()))
 		{
 			SUZZA_LOG_ERROR("Vulkan资源初始化失败!");
 			return false;
@@ -94,6 +94,14 @@ namespace suz
 
 		/* 显式处理窗口大小调整, 某些情况导致窗口大小更改但交换链没有重建导致无法渲染整个窗口 */
 		m_mainWindow->BindOnFrameBufferResizeCallback();
+		/* 绑定窗口大小更改导致交换链重建委托 */
+		m_mainWindow->GetWindowSizeChangedDelegate().Bind([this](int, int)
+			{
+				if (SwapChain* swapChain = this->m_vkResourceManager.GetSwapChain())
+				{
+					swapChain->EnableBufferResized();
+				}
+			});
 
 		/* 渲染设备初始化 */
 		UniquePtr<VulkanRenderDevice> vulkanRenderDevice = UniquePtr<VulkanRenderDevice>(new VulkanRenderDevice());

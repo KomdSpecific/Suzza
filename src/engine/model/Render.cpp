@@ -4,7 +4,7 @@
 #include "Engine.h"
 #include "ModelResourceManager.h"
 #include "RenderDevice.h"
-#include "vulkaninitialize/VulkanResourceManager.h"
+#include "VulkanResourceManager.h"
 
 #include "debug/SuzzaLog.h"
 

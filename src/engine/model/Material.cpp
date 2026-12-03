@@ -1,6 +1,6 @@
 #include "Material.h"
 #include "Engine.h"
-#include "vulkaninitialize/VulkanResourceManager.h"
+#include "VulkanResourceManager.h"
 
 #include "debug/SuzzaLog.h"
 

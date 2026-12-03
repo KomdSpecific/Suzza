@@ -1,9 +1,9 @@
 #include "FrameContext.h"
 #include "macros/VkMacro.h"
-#include "vulkaninitialize/Device.h"
-#include "vulkanInitialize/SwapChain.h"
-#include "vulkaninitialize/CommandContext.h"
-#include "vulkanInitialize/SyncObject.h"
+#include "Device.h"
+#include "SwapChain.h"
+#include "CommandContext.h"
+#include "SyncObject.h"
 
 #include "debug/SuzzaLog.h"
 

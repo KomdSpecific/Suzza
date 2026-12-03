@@ -1,7 +1,7 @@
 #include "Texture.h"
 #include "Engine.h"
-#include "vulkaninitialize/VulkanResourceManager.h"
-#include "vulkaninitialize/functionLibrary/VulkanFunctionLibrary.h"
+#include "VulkanResourceManager.h"
+#include "functionLibrary/VulkanFunctionLibrary.h"
 #include "ImageLoaderManager.h"
 #include "file/FileSystem.h"
 

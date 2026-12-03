@@ -244,6 +244,8 @@ target_link_libraries("${CMAKE_PROJECT_NAME}" PRIVATE
 	Suzza_Reflect_Generated
 	Suzza_UIRender_Moudle
 	Suzza_Render_Vulkan
+	Suzza_Vulkan_Core
+	Suzza_Render_Scene
 
 	Brocast_Delegate_Moudle
 	Image_Loader_Moudle

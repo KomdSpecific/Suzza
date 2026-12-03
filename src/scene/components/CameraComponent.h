@@ -2,7 +2,7 @@
 
 #include "Component.h"
 #include "macros/ReflectMacros.h"
-#include "model/RenderTypes.h"
+#include "RenderTypes.h"
 #include "CameraComponent.generated.h"
 
 #include <glm/glm.hpp>

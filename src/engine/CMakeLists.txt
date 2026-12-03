@@ -29,6 +29,7 @@ target_link_libraries("${PROJECT_NAME}" PUBLIC
 	Suzza_Scene_Moudle
 	Suzza_UIRender_Moudle
 	Suzza_Render_Vulkan
+	Suzza_Vulkan_Core
 
 	Brocast_Delegate_Moudle
 	Image_Loader_Moudle

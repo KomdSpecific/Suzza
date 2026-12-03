@@ -2,19 +2,12 @@
 
 #include "BaseObject.h"
 #include "SuzzaTypes.h"
-#include "structtype/ModelStructor.h"
+#include "Vertex.h"
 
 #include <vulkan/vulkan.h>
 
 namespace suz
 {
-	struct Vertex : public ModelVertexData
-	{
-		static VkVertexInputBindingDescription GetBindingDescription();
-
-		static Vector<VkVertexInputAttributeDescription> GetAttributeDescription();
-	};
-
 	class Mesh : public BaseObject
 	{
 	public:
