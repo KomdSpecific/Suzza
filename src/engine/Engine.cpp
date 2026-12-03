@@ -105,7 +105,7 @@ namespace suz
 
 		/* 渲染设备初始化 */
 		UniquePtr<VulkanRenderDevice> vulkanRenderDevice = UniquePtr<VulkanRenderDevice>(new VulkanRenderDevice());
-		if (!vulkanRenderDevice->Init(m_vkResourceManager))
+		if (!vulkanRenderDevice->Init(CreateVulkanBackendContext()))
 		{
 			SUZZA_LOG_ERROR("渲染设备初始化失败!");
 			return false;
@@ -194,6 +194,41 @@ namespace suz
 		m_vkResourceManager.Destroy();
 
 		m_mainWindow->Destroy();
+	}
+
+	VulkanBackendContext Engine::CreateVulkanBackendContext()
+	{
+		VulkanBackendContext context{};
+		context.instance = m_vkResourceManager.GetVulkanInstance()->GetVulkanInstance();
+
+		/* 设备初始化 */
+		const DeviceContext& device = m_vkResourceManager.GetDeviceContext();
+		context.physicalDevice = device.physicalDevice;
+		context.device = device.device;
+		context.graphicsQueue = device.graphicsQueue;
+		context.graphicsQueueFamily = device.graphicsFamilyIndex;
+
+		context.commandPool = m_vkResourceManager.GetCommandContext()->GetCommandPool();
+
+		context.apiVersion = m_vkResourceManager.API_VERSION;
+		context.imageCount = MAX_FRAMES_IN_FLIGHT;
+		context.frameCount = MAX_FRAMES_IN_FLIGHT;
+
+		/* 交换链信息初始化 */
+		SwapChain* swapChain = m_vkResourceManager.GetSwapChain();
+		context.swapchain = swapChain->GetSwapChain();
+		context.swapChainExtent = swapChain->GetSwapChainExtent();
+		context.swapChainFormat = swapChain->GetSwapChainFormat();
+		context.depthFormat = swapChain->GetDepthImageFormat();
+
+		/* 设置主渲染通道 */
+		context.mainRenderPass = m_vkResourceManager.GetRenderPass("DefaultRenderPass")->GetRenderPass();
+		context.sampler = m_vkResourceManager.GetTextureSampler()->GetTextureSampler();
+
+		/* 设置场景视口通道 */
+		context.sceneViewportRenderPass = m_vkResourceManager.GetRenderPass("SceneViewportRenderPass")->GetRenderPass();
+
+		return context;
 	}
 
 	void Engine::SetApplication(SuzzaApplication* gameApp)

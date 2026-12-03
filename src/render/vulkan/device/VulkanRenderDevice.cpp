@@ -1,5 +1,4 @@
 #include "VulkanRenderDevice.h"
-#include "VulkanResourceManager.h"
 #include "functionLibrary/VulkanFunctionLibrary.h"
 #include "imgui/ImGuiUIVulkanImpl.h"
 #include "macros/VkMacro.h"
@@ -178,39 +177,39 @@ namespace suz
 
 
 
-	bool VulkanRenderDevice::Init(VulkanResourceManager& ResourceManager)
+	bool VulkanRenderDevice::Init(const VulkanBackendContext& Context)
 	{
-		SwapChain* swapChain = ResourceManager.GetSwapChain();
-		if (!swapChain)
+		if (Context.swapchain == VK_NULL_HANDLE)
 			return false;
 
 		/* 设置交换链信息 */
-		const DeviceContext& context = ResourceManager.GetDeviceContext();
-		VkExtent2D extent = swapChain->GetSwapChainExtent();
-		VkFormat swapChainFormat = swapChain->GetSwapChainFormat();
-		VkFormat depthImageFormat = VulkanFunctionLibrary::FindDepthFormat(context.physicalDevice);
-
-		m_backendInfo.swapChainExtent = { extent.width,extent.height };
-		m_backendInfo.swapChainFormat = VulkanRenderTarget::ConvertVulkanToRhiFormat(swapChainFormat);
-		m_backendInfo.depthImageFormat = VulkanRenderTarget::ConvertVulkanToRhiFormat(depthImageFormat);
+		m_backendInfo.swapChainExtent = { Context.swapChainExtent.width,Context.swapChainExtent.height };
+		m_backendInfo.swapChainFormat = VulkanRenderTarget::ConvertVulkanToRhiFormat(Context.swapChainFormat);
+		m_backendInfo.depthImageFormat = VulkanRenderTarget::ConvertVulkanToRhiFormat(Context.depthFormat);
 
 		/* 设置Vulkan后端信息 */
 		m_backendInfo.backendName = "vulkan";
-		m_backendInfo.instance = ResourceManager.GetVulkanInstance()->GetVulkanInstance();
+		m_backendInfo.instance = Context.instance;
 
-		m_backendInfo.physicalDevice = context.physicalDevice;
-		m_backendInfo.device = context.device;
-		m_backendInfo.graphicsQueue = context.graphicsQueue;
+		m_backendInfo.physicalDevice = Context.physicalDevice;
+		m_backendInfo.device = Context.device;
+		m_backendInfo.graphicsQueue = Context.graphicsQueue;
 
-		m_backendInfo.mainRenderPass = ResourceManager.GetRenderPass("DefaultRenderPass")->GetRenderPass();
-		m_backendInfo.commandPool = ResourceManager.GetCommandContext()->GetCommandPool();
-		m_backendInfo.apiVersion = ResourceManager.API_VERSION;
+		m_backendInfo.mainRenderPass = Context.mainRenderPass;
+		m_backendInfo.commandPool = Context.commandPool;
+		m_backendInfo.apiVersion = Context.apiVersion;
 
-		m_backendInfo.imageCount = MAX_FRAMES_IN_FLIGHT;
+		m_backendInfo.imageCount = Context.imageCount;
 
 		m_backendInfo.bDynamicRendering = false;
 
-		m_resourceManager = &ResourceManager;
+		m_backendContext = Context;
+
+		/* 初始化构建设备上下文 */
+		m_deviceContext.device = Context.device;
+		m_deviceContext.physicalDevice = Context.physicalDevice;
+		m_deviceContext.graphicsQueue = Context.graphicsQueue;
+		m_deviceContext.graphicsFamilyIndex = Context.graphicsQueueFamily;
 
 #ifdef EDITOR
 		/* 初始化UI的Vulkan专属实现 */
@@ -242,7 +241,7 @@ namespace suz
 		finalExtent.Width = std::min(Extent.Width, m_backendInfo.swapChainExtent.Width);
 		finalExtent.Height = std::min(Extent.Height, m_backendInfo.swapChainExtent.Height);
 
-		m_renderTargetPool.ResizeRenderTarget(finalExtent, m_uiVulkanImpl.get(), m_resourceManager->GetTextureSampler()->GetTextureSampler());
+		m_renderTargetPool.ResizeRenderTarget(finalExtent, m_uiVulkanImpl.get(), m_backendContext.sampler);
 	}
 
 	bool VulkanRenderDevice::HasSceneViewportTarget() const
@@ -259,9 +258,9 @@ namespace suz
 
 		/* 创建渲染目标 */
 		RenderTargetHandle handle = m_renderTargetPool.CreateRenderTarget(
-			m_resourceManager->GetDeviceContext(),
+			m_deviceContext,
 			desc,
-			m_resourceManager->GetRenderPass("SceneViewportRenderPass")->GetRenderPass(),
+			m_backendContext.sceneViewportRenderPass,
 			reinterpret_cast<VkCommandPool>(m_backendInfo.commandPool)
 		);
 
@@ -273,7 +272,7 @@ namespace suz
 		if (m_uiVulkanImpl && desc.bRegisterUI)
 		{
 			VkDescriptorSet descriptorSet = m_uiVulkanImpl->AddTexture(
-				m_resourceManager->GetTextureSampler()->GetTextureSampler(),
+				m_backendContext.sampler,
 				renderTarget->GetColorImageView(),
 				VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL
 			);
@@ -309,7 +308,7 @@ namespace suz
 		vkDeviceWaitIdle(renderTarget->GetDeviceContext().device);
 
 		/* 3. 进行渲染目标重建 */
-		if (!m_renderTargetPool.ResizeRenderTarget(Handle, Extent, m_uiVulkanImpl.get(), m_resourceManager->GetTextureSampler()->GetTextureSampler())) return false;
+		if (!m_renderTargetPool.ResizeRenderTarget(Handle, Extent, m_uiVulkanImpl.get(), m_backendContext.sampler)) return false;
 
 		return true;
 	}
@@ -354,6 +353,6 @@ namespace suz
 
 	void VulkanRenderDevice::WaitGPU()
 	{
-		vkDeviceWaitIdle(m_resourceManager->GetDevice()->GetDevice());
+		vkDeviceWaitIdle(m_deviceContext.device);
 	}
 }

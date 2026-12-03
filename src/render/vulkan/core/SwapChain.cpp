@@ -217,6 +217,7 @@ namespace suz
 	{
 		/* 查询硬件支持的最佳深度格式 */
 		VkFormat depthFormat = VulkanFunctionLibrary::FindDepthFormat(m_deviceContext.physicalDevice);
+		m_depthImageFormat = depthFormat;
 
 		/* 创建深度缓冲图像并分配设备本地显存 */
 		VulkanFunctionLibrary::CreateImage(

@@ -4,11 +4,10 @@
 #include "ObjectManagerBase.h"
 #include "VulkanRenderTarget.h"
 #include "UIVulkanImpl.h"
+#include "VulkanBackendContext.h"
 
 namespace suz
 {
-	class VulkanResourceManager;
-
 	class VulkanRenderTargetObjPool : public PointerPoolBase<VulkanRenderTarget>
 	{
 	public:
@@ -50,7 +49,7 @@ namespace suz
 	class VulkanRenderDevice : public IRenderDevice
 	{
 	public:
-		bool Init(VulkanResourceManager& ResourceManager);
+		bool Init(const VulkanBackendContext& Context);
 
 		const char* GetBackendName() const override { return "vulkan"; }
 
@@ -92,12 +91,11 @@ namespace suz
 		RenderBackendInfo GetRenderBackendInfo() override { return m_backendInfo; }
 
 	private:
-		VulkanResourceManager* m_resourceManager = nullptr;
+		VulkanBackendContext m_backendContext{};
+		DeviceContext m_deviceContext{};
 
 		UniquePtr<IUIVulkanImpl> m_uiVulkanImpl{};						// VulkanUI资源创建抽象实现
-		RenderBackendInfo m_backendInfo{};
+		RenderBackendInfo m_backendInfo{};								// Rhi渲染抽象层信息
 		VulkanRenderTargetObjPool m_renderTargetPool = {};
-
-		//RhiExtent2D m_sceneViewportExtent = { 0,0 };					// 缓存场景视图大小
 	};
 }

@@ -86,6 +86,8 @@ namespace suz
 		VkImageView m_depthImageView = {};
 		VkDeviceMemory m_depthImageMemory = {};
 
+		VkFormat m_depthImageFormat = VK_FORMAT_UNDEFINED;
+
 		/* 帧缓冲资源 */
 		Vector<UniquePtr<FrameBuffer>> m_frameBuffers = {};
 
@@ -97,6 +99,8 @@ namespace suz
 		inline const VkExtent2D& GetSwapChainExtent() const { return m_swapChainExtent; }
 		inline const VkFormat& GetSwapChainFormat() const { return m_swapChainImageFormat; }
 		inline const Vector<VkImageView>& GetSwapChainImageViews() const { return m_swapChainImageViews; }
+
+		inline const VkFormat& GetDepthImageFormat() const { return m_depthImageFormat; }
 
 		inline const FrameBuffer& GetFrameBuffer(usize Index) const { return *m_frameBuffers[Index]; }
 

@@ -9,6 +9,8 @@ class SuzzaApplication;
 
 namespace suz
 {
+	struct VulkanBackendContext;
+
 	class VulkanResourceManager;
 	class MeshResourceManager;
 	class MaterialResourceManager;
@@ -51,6 +53,8 @@ namespace suz
 		 int HEIGHT = 600;
 
 	private:
+		VulkanBackendContext CreateVulkanBackendContext();
+
 		/* Vulkan资源管理器, 负责管理Vulkan的资源(交换链、管线、缓冲区等)生命周期 */
 		static VulkanResourceManager m_vkResourceManager;
 		/* 模型资源管理器 */
