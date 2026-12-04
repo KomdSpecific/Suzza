@@ -17,6 +17,8 @@
 
 namespace suz
 {
+	IUIVulkanImpl* CreateUIVulkanImpl();
+
 	/* Vulkan资源管理器分配内存 */
 	VulkanResourceManager Engine::m_vkResourceManager;
 	/* 模型资源管理器分配内存 */
@@ -95,11 +97,16 @@ namespace suz
 		/* 显式处理窗口大小调整, 某些情况导致窗口大小更改但交换链没有重建导致无法渲染整个窗口 */
 		m_mainWindow->BindOnFrameBufferResizeCallback();
 		/* 绑定窗口大小更改导致交换链重建委托 */
-		m_mainWindow->GetWindowSizeChangedDelegate().Bind([this](int, int)
+		m_mainWindow->GetWindowSizeChangedDelegate().Bind([this](int Width, int Height)
 			{
 				if (SwapChain* swapChain = this->m_vkResourceManager.GetSwapChain())
 				{
 					swapChain->EnableBufferResized();
+				}
+
+				if (this->m_renderDevice)
+				{
+					m_renderDevice->ReSetSwapChainExtent({ static_cast<uint32>(Width),static_cast<uint32>(Height) });
 				}
 			});
 
@@ -117,7 +124,8 @@ namespace suz
 		m_render->SetRenderDevice(m_renderDevice.get());
 
 #ifdef EDITOR
-		m_editorUI = std::make_unique<EditorUI>();
+		m_editorUI = UniquePtr<EditorUI>(new EditorUI());
+		m_renderDevice->SetUIVulkanImpl(m_editorUI->GetUIVulkanImpl());
 		m_editorUI->Init(
 			m_mainWindow->GetMainWindow(),
 			m_vkResourceManager.API_VERSION,
@@ -130,8 +138,9 @@ namespace suz
 			m_vkResourceManager.GetCommandContext()->GetCommandPool(),
 			m_renderDevice.get()
 		);
+#else
+		m_renderDevice->SetUIVulkanImpl(CreateUIVulkanImpl());
 #endif
-
 
 		return m_suzzaApplication->Init();
 	}
@@ -178,10 +187,19 @@ namespace suz
 	{
 		m_suzzaApplication->Destroy();
 
+		m_renderDevice.reset();
+
 		/* 必须在 ImGui 关停之前释放 RT/纹理 */
-		m_render->DestroySceneViewport();
+		if (m_render)
+		{
+			m_render->DestroySceneViewport();
+		}
+		m_render.reset();
 #ifdef EDITOR
-		m_editorUI->Destroy();
+		if (m_editorUI)
+		{
+			m_editorUI->Destroy();
+		}
 #endif
 
 		/* 模型资源管理器统一销毁 */
@@ -246,7 +264,7 @@ namespace suz
 		return m_render.get();
 	}
 
-	IRenderDevice* suz::Engine::GetRenderDevice()
+	IRenderDevice* Engine::GetRenderDevice()
 	{
 		return m_renderDevice.get();
 	}

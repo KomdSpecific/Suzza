@@ -1,4 +1,4 @@
-﻿#include "engine/Engine.h"
+#include "engine/Engine.h"
 #include "SuzzaApplication.h"
 
 #include "debug/SuzzaLog.h"
@@ -25,15 +25,20 @@ int main()
 
 	engine.SetApplication(suzApp);
 
+	int32_t exitCode = EXIT_SUCCESS;
+
 	if (!engine.Init())
 	{
 		SUZZA_LOG_ERROR("程序初始化失败!");
-		return EXIT_FAILURE;
+
+		exitCode = EXIT_FAILURE;
+		goto PROGRAM_DESTROY;
 	}
 
 	engine.Run();
 
+	PROGRAM_DESTROY:
 	engine.Destroy();
 
-	return EXIT_SUCCESS;
+	return exitCode;
 }

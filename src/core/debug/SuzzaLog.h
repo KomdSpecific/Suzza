@@ -1,5 +1,9 @@
 #pragma once
 
+#ifndef PRODUCTION_BUILD
+#define PRODUCTION_BUILD 0
+#endif
+
 #if PRODUCTION_BUILD == 0
 
 #include <string>

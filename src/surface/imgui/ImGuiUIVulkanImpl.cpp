@@ -1,5 +1,6 @@
 #include "ImGuiUIVulkanImpl.h"
 
+#ifdef EDITOR
 #include <imgui_impl_vulkan.h>
 
 namespace suz
@@ -16,4 +17,11 @@ namespace suz
 			ImGui_ImplVulkan_RemoveTexture(DescriptorSet);
 		}
 	}
+
+	void ImGuiUIVulkanImpl::RecordDrawCommandBuffer(const VkCommandBuffer& CommandBuffer)
+	{
+		ImGui::Render();
+		ImGui_ImplVulkan_RenderDrawData(ImGui::GetDrawData(), CommandBuffer);
+	}
 }
+#endif

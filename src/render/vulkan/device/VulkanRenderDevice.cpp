@@ -1,6 +1,5 @@
 #include "VulkanRenderDevice.h"
 #include "functionLibrary/VulkanFunctionLibrary.h"
-#include "imgui/ImGuiUIVulkanImpl.h"
 #include "macros/VkMacro.h"
 
 #include "debug/SuzzaLog.h"
@@ -177,7 +176,7 @@ namespace suz
 
 
 
-	bool VulkanRenderDevice::Init(const VulkanBackendContext& Context)
+	bool VulkanRenderDevice::Init(const VulkanBackendContext& Context, IUIVulkanImpl* UIVulkanImpl)
 	{
 		if (Context.swapchain == VK_NULL_HANDLE)
 			return false;
@@ -213,7 +212,7 @@ namespace suz
 
 #ifdef EDITOR
 		/* 初始化UI的Vulkan专属实现 */
-		m_uiVulkanImpl = UniquePtr<ImGuiUIVulkanImpl>(new ImGuiUIVulkanImpl());
+		m_uiVulkanImpl = UIVulkanImpl;
 #endif
 
 		return true;
@@ -234,6 +233,12 @@ namespace suz
 		return m_backendInfo.depthImageFormat;
 	}
 
+	void VulkanRenderDevice::ReSetSwapChainExtent(const RhiExtent2D& Extent)
+	{
+		m_backendInfo.swapChainExtent = Extent;
+		m_backendContext.swapChainExtent = { Extent.Width,Extent.Height };
+	}
+
 	void VulkanRenderDevice::SetSceneViewportExtent(const RhiExtent2D& Extent)
 	{
 		/* 保证纹理大小 <= 交换链大小 */
@@ -241,7 +246,7 @@ namespace suz
 		finalExtent.Width = std::min(Extent.Width, m_backendInfo.swapChainExtent.Width);
 		finalExtent.Height = std::min(Extent.Height, m_backendInfo.swapChainExtent.Height);
 
-		m_renderTargetPool.ResizeRenderTarget(finalExtent, m_uiVulkanImpl.get(), m_backendContext.sampler);
+		m_renderTargetPool.ResizeRenderTarget(finalExtent, m_uiVulkanImpl, m_backendContext.sampler);
 	}
 
 	bool VulkanRenderDevice::HasSceneViewportTarget() const
@@ -308,7 +313,7 @@ namespace suz
 		vkDeviceWaitIdle(renderTarget->GetDeviceContext().device);
 
 		/* 3. 进行渲染目标重建 */
-		if (!m_renderTargetPool.ResizeRenderTarget(Handle, Extent, m_uiVulkanImpl.get(), m_backendContext.sampler)) return false;
+		if (!m_renderTargetPool.ResizeRenderTarget(Handle, Extent, m_uiVulkanImpl, m_backendContext.sampler)) return false;
 
 		return true;
 	}

@@ -2,6 +2,7 @@
 
 #include "RhiTypes.h"
 #include "RenderBackendInfo.h"
+#include "UIVulkanImpl.h"
 
 namespace suz
 {
@@ -18,6 +19,8 @@ namespace suz
 		virtual RhiExtent2D GetSwapChainExtent() const = 0;
 		virtual ERhiFormat GetSwapChainFormat() const = 0;
 		virtual ERhiFormat GetDepthImageFormat() const = 0;
+
+		virtual void ReSetSwapChainExtent(const RhiExtent2D& Extent) = 0;
 
 #pragma endregion
 
@@ -48,5 +51,7 @@ namespace suz
 		/* ----------- 同步 / 后端初始化期信息 ----------- */
 		virtual void WaitGPU() = 0;
 		virtual RenderBackendInfo GetRenderBackendInfo() = 0;
+
+		virtual void SetUIVulkanImpl(IUIVulkanImpl* UIVulkanImpl) = 0;
 	};
 }

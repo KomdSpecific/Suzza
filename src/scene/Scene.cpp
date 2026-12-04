@@ -160,6 +160,15 @@ namespace suz
 
 	void Scene::BeginPlay()
 	{
+		if (!m_defaultPlayer)
+		{
+			SUZZA_LOG_ERROR("场景未注册 DefaultPlayer, BeginPlay 中止!");
+			return;
+		}
+
+		/* 对默认玩家注册组件 */
+		m_defaultPlayer->BatchRegisterAllSubComponents();
+
 		for (std::unique_ptr<Actor>& actor : m_actorList)
 		{
 			/* 给Actor注册组件 */
@@ -178,9 +187,12 @@ namespace suz
 
 	void Scene::Update(float DeltaTime)
 	{
-		m_defaultPlayer->Update(DeltaTime);
+		if (m_defaultPlayer)
+		{
+			m_defaultPlayer->Update(DeltaTime);
+		}
 
-		for (auto it = m_actorList.begin(); it != m_actorList.end(); it++)
+		for (auto it = m_actorList.begin(); it != m_actorList.end();)
 		{
 			/* 仅对根节点进行Update逻辑 */
 			if ((*it)->GetParentActor() == nullptr)
@@ -193,12 +205,17 @@ namespace suz
 			if (actorStatus == ActorStatus::PendingDestroy)
 			{
 				(*it)->Destroy();
+				actorStatus = (*it)->GetActorStatus();
 			}
 
 			/* 对已经执行销毁逻辑的Actor进行内存回收 */
 			if (actorStatus == ActorStatus::Destroyed)
 			{
-				m_actorList.erase(it);
+				it = m_actorList.erase(it);								// erase 返回下一个有效迭代器
+			}
+			else
+			{
+				it++;
 			}
 		}
 	}
@@ -210,7 +227,10 @@ namespace suz
 			actor->Destroy();
 		}
 
-		m_defaultPlayer->Destroy();
+		if (m_defaultPlayer)
+		{
+			m_defaultPlayer->Destroy();
+		}
 
 		m_rootActorList.clear();
 		m_actorList.clear();

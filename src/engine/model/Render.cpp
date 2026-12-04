@@ -118,12 +118,11 @@ namespace suz
 		/* 尺寸变化: 等 GPU 空闲后整组重建 */
 		m_renderDevice->WaitGPU();
 
-		uint32 frameIndex = m_frameContext->GetFrameIndex();
 		for (usize i = 0; i < MAX_FRAMES_IN_FLIGHT; i++)
 		{
-			if (m_renderHandles[frameIndex].IsValid())
+			if (m_renderHandles[i].IsValid())
 			{
-				m_renderDevice->ResizeRenderTarget(m_renderHandles[frameIndex], finalExtent);
+				m_renderDevice->ResizeRenderTarget(m_renderHandles[i], finalExtent);
 			}
 		}
 		m_sceneViewportExtent = finalExtent;

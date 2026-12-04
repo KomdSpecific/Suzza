@@ -1,6 +1,5 @@
 #pragma once
 
-#ifdef EDITOR
 #include <vulkan/vulkan.h>
 
 namespace suz
@@ -13,6 +12,7 @@ namespace suz
 
 		virtual VkDescriptorSet AddTexture(VkSampler Sampler, VkImageView ImageView, VkImageLayout ImageLayout) = 0;
 		virtual void RemoveTexture(VkDescriptorSet DescriptorSet) = 0;
+
+		virtual void RecordDrawCommandBuffer(const VkCommandBuffer& CommandBuffer) = 0;
 	};
 }
-#endif

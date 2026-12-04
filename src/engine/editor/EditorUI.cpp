@@ -1,16 +1,22 @@
 #include "EditorUI.h"
+
+#ifdef EDITOR
 #include "Engine.h"
 #include "RenderDevice.h"
 #include "SuzzaApplication.h"
-#include "imgui/ImGuiUIRender.h"
+#include "ImGuiUIRender.h"
+#include "ImGuiUIVulkanImpl.h"
 #include "model/Render.h"
 #include "model/ScenePass.h"
 #include "ReflectionInfo.h"
 
-#ifdef EDITOR
-
 namespace suz
 {
+	EditorUI::EditorUI()
+		: m_uiVulkanImpl(UniquePtr<ImGuiUIVulkanImpl>(new ImGuiUIVulkanImpl()))
+	{
+	}
+
 	void EditorUI::Init(
 		GLFWwindow* window,
 		const uint32 ApiVersion,
@@ -22,9 +28,9 @@ namespace suz
 		IRenderDevice* RenderDevice
 	)
 	{
-		std::unique_ptr<ImGuiUIRender> uiRender = std::make_unique<ImGuiUIRender>();
+		UniquePtr<ImGuiUIRender> uiRender = UniquePtr<ImGuiUIRender>(new ImGuiUIRender());
 		uiRender->Init(window, ApiVersion, Instance, PhysicalDevice, Device, GraphicsFamily, GraphicsQueue, RenderPass, CommandPool);
-		m_uiRender = std::unique_ptr<ImGuiUIRender>(std::move(uiRender));
+		m_uiRender = UniquePtr<ImGuiUIRender>(std::move(uiRender));
 
 		Render* render = Engine::GetEngineInstance().GetRender();
 		/* 绑定记录命令缓冲区广播委托 */

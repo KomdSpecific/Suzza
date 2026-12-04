@@ -22,7 +22,9 @@ namespace suz
 		/* 只打印警告以上级别的调试信息 */
 		if (Severity >= VK_DEBUG_UTILS_MESSAGE_SEVERITY_WARNING_BIT_EXT)
 		{
+#ifdef SUZZA_DEBUG
 			std::cerr << "[Vulkan Message]: " << Data->pMessage << std::endl << std::endl;
+#endif
 		}
 
 		/* 调试必须返回VK_FALSE, 否则会终止API调用 */

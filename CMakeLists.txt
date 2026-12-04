@@ -10,10 +10,25 @@ project (SuzzaEngine)
 # 在正式发布时将此设置为ON而不是OFF
 # 设置是否为生产构建
 # Make Sure PRODUCTION_BUILD WHEN SEND TO INTERNET
-set(PRODUCTION_BUILD OFF CACHE BOOL "Make this a production build")
+set(PRODUCTION_BUILD ON CACHE BOOL "Make this a production build")
 # 开启compile_commands.json生成
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON CACHE INTERNAL "Generate compile_commands.json")
 
+
+if (MSVC)
+	add_compile_options($<$<COMPILE_LANGUAGE:CXX>:/utf-8>)
+	add_compile_options($<$<COMPILE_LANGUAGE:C>:/utf-8>)
+
+	set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Release>:Release>")
+	set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+
+	string(REPLACE "/GR" "" CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS}")
+	add_compile_options(/GR-)
+else()
+	add_compile_options(-mavx2 -mfma)
+
+	add_compile_options(-fno-rtti)
+endif()
 
 # ---------------------- 生产环境变量配置 -----------------------
 add_library(Suzza_Options INTERFACE)
@@ -37,21 +52,6 @@ endif()
 set(SUZZA_SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/src")
 # 资产输出目录
 set(ASSETS_DIR "${CMAKE_BINARY_DIR}/assets")
-
-if (MSVC)
-	add_compile_options($<$<COMPILE_LANGUAGE:CXX>:/utf-8>)
-	add_compile_options($<$<COMPILE_LANGUAGE:C>:/utf-8>)
-
-	set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Release>:Release>")
-	set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
-
-	string(REPLACE "/GR" "" CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS}")
-	add_compile_options(/GR-)
-else()
-	add_compile_options(-mavx2 -mfma)
-
-	add_compile_options(-fno-rtti)
-endif()
 
 find_package(Vulkan REQUIRED)
 
@@ -156,14 +156,8 @@ add_custom_target(GenerateReflectionCode
 # 将源代码添加到此项目的可执行文件。
 add_executable("${CMAKE_PROJECT_NAME}" "${CMAKE_CURRENT_SOURCE_DIR}/src/main.cpp")
 set_property(TARGET "${CMAKE_PROJECT_NAME}" PROPERTY CXX_STANDARD 20)
-# 让可执行程序依赖 shaders 目标：编译app前自动编译着色器
+# 让可执行程序依赖指定命令：编译app前 自动编译着色器, 生成反射代码
 add_dependencies("${CMAKE_PROJECT_NAME}" shaders GenerateReflectionCode)
-
-# 设置项目源码
-#file(GLOB_RECURSE SUZZA_SOURCES CONFIGURE_DEPENDS
-#	"${CMAKE_CURRENT_SOURCE_DIR}/tool/ReflectGenerated/generated/*.cpp"
-#)
-#target_sources("${CMAKE_PROJECT_NAME}" PRIVATE ${SUZZA_SOURCES})
 
 
 
@@ -183,6 +177,20 @@ target_link_libraries(Suzza_Application PRIVATE
 # ------------------------------------------------------------
 
 
+# 反射生成目录被 gitignore，干净检出时不存在：configure 阶段先补一次，避免 glob 为空
+if(NOT EXISTS "${REFLECT_FILE_DIR}/reflect_gen.stamp")
+	file(MAKE_DIRECTORY "${REFLECT_FILE_DIR}")
+	execute_process(
+		COMMAND ${REFLECT_GENERATER_EXE}
+			${REFLECT_FILE_DIR}
+			${SUZZA_SOURCE_DIR}
+			${COMPILE_COMMANDS_JSON_PATH}
+		RESULT_VARIABLE REFLECT_GEN_RESULT
+	)
+	if(REFLECT_GEN_RESULT)
+		message(WARNING "反射代码预生成失败(退出码 ${REFLECT_GEN_RESULT})，将使用已有文件")
+	endif()
+endif()
 
 # ----------------------- 反射代码独立库 -----------------------
 add_library(Suzza_Reflect_Generated)
@@ -190,6 +198,9 @@ file(GLOB_RECURSE GENERATED_SOURCES CONFIGURE_DEPENDS
 	"${CMAKE_CURRENT_SOURCE_DIR}/tool/ReflectGenerated/generated/*.cpp"
 )
 target_sources(Suzza_Reflect_Generated PRIVATE ${GENERATED_SOURCES})
+
+# 让反射代码独立库依赖指定命令: 生成反射代码
+add_dependencies(Suzza_Reflect_Generated GenerateReflectionCode)
 
 target_include_directories(Suzza_Reflect_Generated PUBLIC
 	"${CMAKE_CURRENT_SOURCE_DIR}/tool/ReflectGenerated/generated"
@@ -242,6 +253,7 @@ target_link_libraries("${CMAKE_PROJECT_NAME}" PRIVATE
 	Suzza_Scene_Moudle
 	Suzza_Reflect_Moudle
 	Suzza_Reflect_Generated
+	Suzza_UIRender_Rhi
 	Suzza_UIRender_Moudle
 	Suzza_Render_Vulkan
 	Suzza_Vulkan_Core
@@ -254,7 +266,14 @@ target_link_libraries("${CMAKE_PROJECT_NAME}" PRIVATE
 
 # 拷贝资产文件目录
 add_custom_command(TARGET ${CMAKE_PROJECT_NAME} POST_BUILD
-		COMMAND ${CMAKE_COMMAND} -E copy_directory
-		   "${CMAKE_SOURCE_DIR}/assets"
-		   $<TARGET_FILE_DIR:${CMAKE_PROJECT_NAME}>/assets	
+	COMMAND ${CMAKE_COMMAND} -E copy_directory
+	   "${CMAKE_SOURCE_DIR}/assets"
+	   $<TARGET_FILE_DIR:${CMAKE_PROJECT_NAME}>/assets	
+)
+
+# 拷贝着色器文件目录(保证发布包有着色器)
+add_custom_command(TARGET ${CMAKE_PROJECT_NAME} POST_BUILD
+	COMMAND ${CMAKE_COMMAND} -E copy_directory
+		"${SHADER_OUTPUT_DIR}"
+		$<TARGET_FILE_DIR:${CMAKE_PROJECT_NAME}>/shaders
 )

@@ -11,6 +11,8 @@ namespace suz
 	public:
 		VkDescriptorSet AddTexture(VkSampler Sampler, VkImageView ImageView, VkImageLayout ImageLayout) override;  
 		void RemoveTexture(VkDescriptorSet DescriptorSet) override;
+
+		void RecordDrawCommandBuffer(const VkCommandBuffer& CommandBuffer) override;
 	};
 }
-#endif // EDITOR
+#endif

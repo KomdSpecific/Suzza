@@ -3,7 +3,6 @@
 #include "RenderDevice.h"
 #include "ObjectManagerBase.h"
 #include "VulkanRenderTarget.h"
-#include "UIVulkanImpl.h"
 #include "VulkanBackendContext.h"
 
 namespace suz
@@ -49,7 +48,7 @@ namespace suz
 	class VulkanRenderDevice : public IRenderDevice
 	{
 	public:
-		bool Init(const VulkanBackendContext& Context);
+		bool Init(const VulkanBackendContext& Context, IUIVulkanImpl* UIVulkanImpl = nullptr);
 
 		const char* GetBackendName() const override { return "vulkan"; }
 
@@ -58,6 +57,8 @@ namespace suz
 		RhiExtent2D GetSwapChainExtent() const override;
 		ERhiFormat GetSwapChainFormat() const override;
 		ERhiFormat GetDepthImageFormat() const override;
+
+		void ReSetSwapChainExtent(const RhiExtent2D& Extent) override;
 
 #pragma endregion
 
@@ -88,14 +89,18 @@ namespace suz
 
 		/* ----------- 同步 / 后端初始化期信息 ----------- */
 		void WaitGPU() override;
-		RenderBackendInfo GetRenderBackendInfo() override { return m_backendInfo; }
 
 	private:
 		VulkanBackendContext m_backendContext{};
 		DeviceContext m_deviceContext{};
 
-		UniquePtr<IUIVulkanImpl> m_uiVulkanImpl{};						// VulkanUI资源创建抽象实现
+		IUIVulkanImpl* m_uiVulkanImpl = nullptr;						// VulkanUI资源创建抽象实现
 		RenderBackendInfo m_backendInfo{};								// Rhi渲染抽象层信息
 		VulkanRenderTargetObjPool m_renderTargetPool = {};
+
+	public:
+		inline RenderBackendInfo GetRenderBackendInfo() override { return m_backendInfo; }
+
+		inline void SetUIVulkanImpl(IUIVulkanImpl* UIVulkanImpl) override { m_uiVulkanImpl = UIVulkanImpl; }
 	};
 }

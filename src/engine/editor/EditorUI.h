@@ -2,6 +2,7 @@
 
 #include "SuzzaTypes.h"
 #include "UIRender.h"
+#include "UIVulkanImpl.h"
 #include "SceneViewport.h"
 
 #ifdef EDITOR
@@ -21,6 +22,8 @@ namespace suz
 	class EditorUI
 	{
 	public:
+		EditorUI();
+
 		void Init(
 			GLFWwindow* window,
 			const uint32 ApiVersion,
@@ -51,10 +54,15 @@ namespace suz
 		void DrawPrimitiveField(void* TargetObj, const FieldInfo& TargetField);
 		void DrawContainerField(void* TargetObj, const FieldInfo& TargetField);
 
-		std::unique_ptr<IUIRender> m_uiRender = nullptr;
+		UniquePtr<IUIRender> m_uiRender = nullptr;
+		UniquePtr<IUIVulkanImpl> m_uiVulkanImpl = nullptr;
+
 		Actor* m_selectedActor = nullptr;
 
 		SceneViewport m_sceneViewport;
+
+	public:
+		inline IUIVulkanImpl* GetUIVulkanImpl() { return m_uiVulkanImpl.get(); }
 	};
 }
 #endif
