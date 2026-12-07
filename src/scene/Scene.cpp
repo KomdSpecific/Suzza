@@ -1,6 +1,8 @@
 #include "Scene.h"
-#include "Engine.h"
-#include "model/ModelResourceManager.h"
+#include "RenderContext.h"
+#include "Render.h"
+#include "InputManager.h"
+#include "ModelResourceManager.h"
 #include "ModelLoaderManager.h"
 #include "components/MeshComponent.h"
 
@@ -9,6 +11,13 @@
 namespace suz
 {
 	void CopyVertexDataStruct(std::vector<ModelVertexData> SrcData, std::vector<Vertex>& DstData);
+
+	void Scene::InitContext(RenderContext& Context, Render* InRender, InputManager* InInputManager)
+	{
+		m_renderContext = &Context;
+		m_render = InRender;
+		m_inputManager = InInputManager;
+	}
 
 	bool Scene::RegisterActor(Actor* TargetActor)
 	{
@@ -137,7 +146,7 @@ namespace suz
 
 	void Scene::LoadModel(const std::string& FilePath)
 	{
-		std::vector<ModelData> modelData = Engine::GetModelLoaderManager().LoadModel(FilePath);
+		std::vector<ModelData> modelData = m_renderContext->modelLoaderManager->LoadModel(FilePath);
 
 		for (const ModelData& model : modelData)
 		{
@@ -150,7 +159,7 @@ namespace suz
 
 			std::string texturePath = model.modelFolderPath + "/" + model.material.baseColorTexturePath;
 			/* 加载Material */
-			meshComponent->CreateMaterial(new Material(texturePath));
+			meshComponent->CreateMaterial(new Material(*m_renderContext, texturePath));
 
 			Actor* actor = new Actor();
 			RegisterActor(actor);
@@ -164,16 +173,6 @@ namespace suz
 		{
 			SUZZA_LOG_ERROR("场景未注册 DefaultPlayer, BeginPlay 中止!");
 			return;
-		}
-
-		/* 对默认玩家注册组件 */
-		m_defaultPlayer->BatchRegisterAllSubComponents();
-
-		for (std::unique_ptr<Actor>& actor : m_actorList)
-		{
-			/* 给Actor注册组件 */
-			m_defaultPlayer->BatchRegisterAllSubComponents();
-			actor->BatchRegisterAllSubComponents();
 		}
 
 		m_defaultPlayer->BeginPlay();

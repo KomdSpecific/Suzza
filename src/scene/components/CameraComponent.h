@@ -16,6 +16,7 @@ namespace suz
 	public:
 		CameraComponent();
 		CameraComponent(const std::string& ComponentName);
+		CameraComponent(Actor* OwnerActor, const std::string& ComponentName);
 
 		virtual void BeginPlay() override;
 		virtual void Update(float DeltaTime) override;

@@ -1,8 +1,8 @@
 #include "Engine.h"
 #include "file/Filesystem.h"
 #include "VulkanResourceManager.h"
-#include "model/ModelResourceManager.h"
-#include "model/Render.h"
+#include "ModelResourceManager.h"
+#include "Render.h"
 #include "ImageLoaderManager.h"
 #include "ModelLoaderManager.h"
 #include "macros/VkMacro.h"
@@ -78,7 +78,7 @@ namespace suz
 	bool Engine::Init()
 	{
 		/* 注册全部反射类的元数据 */
-		ReflectionSystem::RegisterAllReflectionClass();
+		ReflectionSystem::RegisterAllReflectionClass(m_reflectionSystem);
 		/* 图像加载管理器创建调度器 */
 		m_imageLoaderManager.CreateImageDispatcher();
 		/* 模型加载管理器创建调度器 */
@@ -110,6 +110,12 @@ namespace suz
 				}
 			});
 
+		m_renderContext = CreateRenderContext();
+
+		/* 初始化网格和材质加载器 */
+		m_meshResourceManager.Init(m_renderContext);
+		m_materialResourceManager.Init(m_renderContext);
+
 		/* 渲染设备初始化 */
 		UniquePtr<VulkanRenderDevice> vulkanRenderDevice = UniquePtr<VulkanRenderDevice>(new VulkanRenderDevice());
 		if (!vulkanRenderDevice->Init(CreateVulkanBackendContext()))
@@ -119,9 +125,10 @@ namespace suz
 		}
 		m_renderDevice = std::move(vulkanRenderDevice);
 
+		m_renderContext.renderDevice = m_renderDevice.get();       // 设备建好后再回填
+
 		/* 渲染每帧实例初始化 */
-		m_render = std::make_unique<Render>();
-		m_render->SetRenderDevice(m_renderDevice.get());
+		m_render = std::make_unique<Render>(m_renderContext);
 
 #ifdef EDITOR
 		m_editorUI = UniquePtr<EditorUI>(new EditorUI());
@@ -141,6 +148,8 @@ namespace suz
 #else
 		m_renderDevice->SetUIVulkanImpl(CreateUIVulkanImpl());
 #endif
+
+		m_suzzaApplication->GetScene()->InitContext(m_renderContext, m_render.get(), &m_mainWindow->GetInputManager());
 
 		return m_suzzaApplication->Init();
 	}
@@ -187,8 +196,6 @@ namespace suz
 	{
 		m_suzzaApplication->Destroy();
 
-		m_renderDevice.reset();
-
 		/* 必须在 ImGui 关停之前释放 RT/纹理 */
 		if (m_render)
 		{
@@ -200,7 +207,10 @@ namespace suz
 		{
 			m_editorUI->Destroy();
 		}
+		m_editorUI.reset();
 #endif
+
+		m_renderContext = {};
 
 		/* 模型资源管理器统一销毁 */
 		m_meshResourceManager.Destroy();
@@ -210,6 +220,8 @@ namespace suz
 		m_bindlessSlotsAllocator.Destroy();
 		/* 调用Vulkan资源管理器统一销毁 */
 		m_vkResourceManager.Destroy();
+
+		m_renderDevice.reset();
 
 		m_mainWindow->Destroy();
 	}
@@ -245,6 +257,20 @@ namespace suz
 
 		/* 设置场景视口通道 */
 		context.sceneViewportRenderPass = m_vkResourceManager.GetRenderPass("SceneViewportRenderPass")->GetRenderPass();
+
+		return context;
+	}
+
+	RenderContext Engine::CreateRenderContext()
+	{
+		RenderContext context{};
+		context.renderDevice = nullptr;
+		context.vulkanResourceManager = &m_vkResourceManager;
+		context.meshResourceManager = &m_meshResourceManager;
+		context.materialResourceManager = &m_materialResourceManager;
+		context.bindlessSlotsAllocator = &m_bindlessSlotsAllocator;
+		context.imageLoaderManager = &m_imageLoaderManager;
+		context.modelLoaderManager = &m_modelLoaderManager;
 
 		return context;
 	}

@@ -1,6 +1,5 @@
 #pragma once
 
-#include "BaseObject.h"
 #include "Mesh.h"
 #include "Material.h"
 #include "macros/VkMacro.h"
@@ -9,6 +8,8 @@
 
 namespace suz
 {
+	struct RenderContext;
+
 	struct MeshHandle : public HandleBase
 	{
 		using HandleBase::HandleBase;
@@ -20,19 +21,23 @@ namespace suz
 	public:
 		MeshResourceManager() = default;
 
+		void Init(RenderContext& Context) { m_renderContext = &Context; }
+
 		void Destroy();
 
-	private:
-		MeshResourceManager(const MeshResourceManager&) = delete;
-		MeshResourceManager& operator=(const MeshResourceManager&) = delete;
 
-	public:
 		MeshHandle LoadMesh(const std::vector<Vertex>& Vertices, const std::vector<uint32>& Indices);
 		MeshHandle LoadMesh(Mesh* MeshToLoad);
 
 		void UnLoadMesh(MeshHandle Handle);
 
 		Mesh* GetLoadedMesh(MeshHandle Handle);
+
+	private:
+		MeshResourceManager(const MeshResourceManager&) = delete;
+		MeshResourceManager& operator=(const MeshResourceManager&) = delete;
+
+		RenderContext* m_renderContext = nullptr;
 	};
 
 
@@ -47,23 +52,27 @@ namespace suz
 	public:
 		MaterialResourceManager() = default;
 
+		void Init(RenderContext& Context) { m_renderContext = &Context; }
+
 		void Destroy();
 
-	private:
-		MaterialResourceManager(const MaterialResourceManager&) = delete;
-		MaterialResourceManager& operator=(const MaterialResourceManager&) = delete;
 
-	public:
 		MaterialHandle LoadMaterial(Material* MaterialToLoad);
 
 		void UnLoadMaterial(const MaterialHandle& MaterialId);
 
 		Material* GetLoadedMaterial(const MaterialHandle& MaterialId);
+
+	private:
+		MaterialResourceManager(const MaterialResourceManager&) = delete;
+		MaterialResourceManager& operator=(const MaterialResourceManager&) = delete;
+
+		RenderContext* m_renderContext = nullptr;
 	};
 
 
 
-	class BindlessSlotsAllocator : public BaseObject
+	class BindlessSlotsAllocator
 	{
 		struct SlotInfo
 		{
@@ -74,7 +83,7 @@ namespace suz
 	public:
 		BindlessSlotsAllocator() = default;
 
-		virtual void Destroy() override;
+		void Destroy();
 
 	private:
 		BindlessSlotsAllocator(const BindlessSlotsAllocator&) = delete;

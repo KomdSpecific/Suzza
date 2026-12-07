@@ -2,21 +2,13 @@
 #include "Scene.h"
 #include "components/MovementComponent.h"
 
-#include <iostream>
-
 namespace suz
 {
 	PlayerController::PlayerController()
 	{
-		MovementComponent* movementComponent = new MovementComponent();
 		if (GetActorName().empty())
 		{
 			SetActorName("DefaultPlayer");
-		}
-
-		if (!RegisterComponent<MovementComponent>(movementComponent))
-		{
-			std::cout << "retgister movement falied!" << std::endl;
 		}
 	}
 
@@ -27,13 +19,19 @@ namespace suz
 		{
 			SetActorName("DefaultPlayer");
 		}
+	}
 
-		MovementComponent* movementComponent = new MovementComponent();
+	PlayerController::PlayerController(Scene* OwnerScene, const String& Name)
+		: Super(OwnerScene, Name)
+	{
+	}
 
-		if (!RegisterComponent<MovementComponent>(movementComponent))
-		{
-			std::cout << "retgister movement failed!" << std::endl;
-		}
+	PlayerController* PlayerController::CreateDefaultPlayerController(Scene* OwnerScene, const String& Name)
+	{
+		Vector<Component*> components = {};
+		PlayerController* player = CreateDefaultActor<PlayerController>(components, OwnerScene, Name);
+		player->CreateDefaultSubComponent<MovementComponent>("MovementComponent", OwnerScene->GetEngineInputManager());
+		return player;
 	}
 
 	void PlayerController::BeginPlay()

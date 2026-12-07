@@ -9,8 +9,8 @@
 #define GLM_ENABLE_EXPERIMENTAL
 #include <glm/vec3.hpp>
 #include <glm/gtc/quaternion.hpp>
-#include <vector>
 #include <type_traits>
+#include <vector>
 #include <string>
 
 namespace suz
@@ -37,11 +37,18 @@ namespace suz
 		virtual void Update(float DeltaTime);
 		virtual void Destroy();
 
+		/* 创建默认场景Actor */
+		template<typename TActor>
+		static TActor* CreateDefaultActor(Vector<Component*>& Components, Scene* OwnerScene, const std::string& Name = {});
+
+		/* 为当前Actor创建组件 */
+		template<typename TComp,typename ...TArgs>
+		TComp* CreateDefaultSubComponent(const String& ComponentName = {}, TArgs&& ...Args);
+
 		void SetActorName(const std::string& Name);
 		const std::string& GetActorName() const;
 
 		void SetOwnerScene(Scene* OwnerScene);
-		void BatchRegisterAllSubComponents();
 
 		void SetParentActor(Actor* ParentActor);
 		Actor* GetParentActor();
@@ -92,11 +99,13 @@ namespace suz
 
 		const glm::mat4 GetActorModelMatrix() const;
 
+		Scene* GetOwnerScene();
+
 	protected:
 		Scene* m_scene = nullptr;
 
 	private:
-		std::string m_actorName = {};
+		std::string m_actorName = "DefaultActor";
 
 		std::vector<UniquePtr<Component>> m_components = {};
 		Vector<Component*> m_exposedComponents = {};
@@ -113,6 +122,51 @@ namespace suz
 		SUZZA_PROPERTY(Editability::Editable)
 		glm::vec3 m_scale = glm::vec3(1.0f);
 	};
+
+	template<typename TActor>
+	inline TActor* Actor::CreateDefaultActor(Vector<Component*>& Components, Scene* OwnerScene, const std::string& Name)
+	{
+		if constexpr (!std::is_base_of_v<Actor, TActor>) return nullptr;
+
+		TActor* actor = new TActor(OwnerScene, Name);
+		/* 给Actor注册组件, 同时组件也注册当前Actor */
+		for (Component* comp : Components)
+		{
+			actor->RegisterComponent(comp);
+		}
+
+		return actor;
+	}
+
+	template<typename TComp, typename ...TArgs>
+	inline TComp* Actor::CreateDefaultSubComponent(const String& ComponentName, TArgs && ...Args)
+	{
+		if constexpr (!std::is_base_of_v<Component, TComp>) return nullptr;
+
+		/* 如果参数包为空, 调用2参数构造 */
+		if constexpr (sizeof...(TArgs) == 0)
+		{
+			/* 让组件知道当前Actor, 也让当前Actor知道组件 */
+			TComp* component = new TComp(this, ComponentName);
+			if (!this->RegisterComponent<TComp>(component))
+			{
+				delete component;
+				return nullptr;
+			}
+			return component;
+		}
+		else
+		{
+			/* 让组件知道当前Actor, 也让当前Actor知道组件 */
+			TComp* component = new TComp(this, ComponentName, (std::forward<TArgs>(Args), ...));
+			if (!this->RegisterComponent<TComp>(component))
+			{
+				delete component;
+				return nullptr;
+			}
+			return component;
+		}
+	}
 
 	template<typename Child>
 	inline bool Actor::RegisterChildActor(Child* TargetActor)

@@ -1,5 +1,5 @@
 #include "ScenePass.h"
-#include "model/Mesh.h"
+#include "Mesh.h"
 #include "RhiTypes.h"
 #include "Pipeline.h"
 

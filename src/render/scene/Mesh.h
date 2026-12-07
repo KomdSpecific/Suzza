@@ -1,6 +1,5 @@
 #pragma once
 
-#include "BaseObject.h"
 #include "SuzzaTypes.h"
 #include "Vertex.h"
 
@@ -8,16 +7,24 @@
 
 namespace suz
 {
-	class Mesh : public BaseObject
+	struct RenderContext;
+
+	class Mesh
 	{
 	public:
-		Mesh(const Vector<Vertex>& Vertices, const Vector<uint32>& Indices);
-		Mesh(const Vector<ModelVertexData>& Vertices, const Vector<uint32>& Indices);
+		Mesh() = default;
+		Mesh(const Vector<Vertex>& Vertices, const Vector<uint32>& Indices, RenderContext& Context);
+		Mesh(const Vector<ModelVertexData>& Vertices, const Vector<uint32>& Indices, RenderContext& Context);
 		~Mesh();
 
-		virtual void Destroy() override;
+		static Mesh* CreateMesh(const Vector<Vertex>& Vertices, const Vector<uint32>& Indices, RenderContext& Context);
+		static Mesh* CreateMesh(const Vector<ModelVertexData>& Vertices, const Vector<uint32>& Indices, RenderContext& Context);
+
+		void Destroy();
 
 	private:
+		VkDevice m_device = {};
+
 		VkBuffer m_vertexBuffer = {};
 		VkDeviceMemory m_vertexBufferMemory = {};
 

@@ -81,14 +81,6 @@ namespace suz
 		m_scene = OwnerScene;
 	}
 
-	void Actor::BatchRegisterAllSubComponents()
-	{
-		for (UniquePtr<Component>& comp : m_components)
-		{
-			comp->RegisterOwnerActor(this);
-		}
-	}
-
 	void Actor::SetParentActor(Actor* ParentActor)
 	{
 		m_parentActor = ParentActor;
@@ -278,5 +270,10 @@ namespace suz
 	const glm::mat4 Actor::GetActorModelMatrix() const
 	{
 		return GetActorWorldTransform();
+	}
+
+	Scene* Actor::GetOwnerScene()
+	{
+		return m_scene;
 	}
 }

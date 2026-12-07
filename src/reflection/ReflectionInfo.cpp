@@ -102,8 +102,8 @@ namespace suz
 		return {};
 	}
 
-	void ReflectionSystem::RegisterAllReflectionClass()
+	void ReflectionSystem::RegisterAllReflectionClass(ReflectionSystem& InReflectionSystem)
 	{
-		SUZZA_REGISTER_ALL_REFLECT_CLASS;
+		SUZZA_REGISTER_ALL_REFLECT_CLASS(InReflectionSystem);
 	}
 }

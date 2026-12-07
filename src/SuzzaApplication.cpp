@@ -1,6 +1,7 @@
 #include "SuzzaApplication.h"
-#include "Engine.h"
-#include "model/ModelResourceManager.h"
+#include "Mesh.h"
+#include "ModelResourceManager.h"
+#include "RenderContext.h"
 #include "actor/PlayerController.h"
 #include "components/MeshComponent.h"
 #include "components/CameraComponent.h"
@@ -64,21 +65,21 @@ bool SuzzaApplication::Init()
 		20,21,22, 20,22,23
 	};
 
-	m_scene = std::make_unique<suz::Scene>();
+	suz::MeshResourceManager& meshManager = *GetScene()->GetRenderContext()->meshResourceManager;
+	suz::MaterialResourceManager& materialManager = *GetScene()->GetRenderContext()->materialResourceManager;
 
-	suz::MeshResourceManager& meshManager = suz::Engine::GetMeshResourceManager();
-	suz::MaterialResourceManager& materialManager = suz::Engine::GetMaterialResourceManager();
+	suz::RenderContext context = *GetScene()->GetRenderContext();
 
 	/* 加载Mesh */
-	suz::Mesh* mesh = new suz::Mesh(vertices, indices);
+	suz::Mesh* mesh = new suz::Mesh(vertices, indices, context);
 	suz::MeshHandle meshHandle = meshManager.LoadMesh(mesh);
-
+	
 	/* 加载Material */
-	suz::Material* material1 = new suz::Material();
+	suz::Material* material1 = new suz::Material(context);
 	suz::MaterialHandle materialHandle1 = materialManager.LoadMaterial(material1);
 
 	//std::filesystem::path filePath = suz::FileSystem::GetAssetsFolder() / "textures" / "1275469.jpg";
-	suz::Material* material2 = new suz::Material();
+	suz::Material* material2 = new suz::Material(context);
 	suz::MaterialHandle materialHandle2 = materialManager.LoadMaterial(material2);
 
 
@@ -98,35 +99,30 @@ bool SuzzaApplication::Init()
 	suz::Actor* light = new suz::Actor("DefaultLight");
 	m_scene->RegisterActor(light);
 
-	suz::MeshComponent* meshComponentActor1 = new suz::MeshComponent();
+	suz::MeshComponent* meshComponentActor1 = actor1->CreateDefaultSubComponent<suz::MeshComponent>();
+	actor1->SetActorLocation({ 3.0f,0.0f,0.0f });
 	meshComponentActor1->CreateMesh(meshHandle);
 	meshComponentActor1->CreateMaterial(materialHandle1);
-	actor1->RegisterComponent<suz::MeshComponent>(meshComponentActor1);
-	actor1->SetActorLocation({ 3.0f,0.0f,0.0f });
 
-	suz::MeshComponent* meshComponentActor2 = new suz::MeshComponent();
-	meshComponentActor2->CreateMesh(meshHandle);
-	meshComponentActor2->CreateMaterial(materialHandle2);
-	actor2->RegisterComponent<suz::MeshComponent>(meshComponentActor2);
+	suz::MeshComponent* meshComponentActor2 = actor2->CreateDefaultSubComponent<suz::MeshComponent>();
 	actor2->SetActorWorldLocation({ 3.0f,1.2f,0.0f });
 	actor2->SetActorRotation({ 0.0f,0.0f,0.0f });
+	meshComponentActor2->CreateMesh(meshHandle);
+	meshComponentActor2->CreateMaterial(materialHandle2);
 
-	suz::MeshComponent* meshComponentActor3 = new suz::MeshComponent();
+	suz::MeshComponent* meshComponentActor3 = actor3->CreateDefaultSubComponent<suz::MeshComponent>();
+	actor3->SetActorWorldLocation({ 3.0f,0.0f,1.5f });
 	meshComponentActor3->CreateMesh(meshHandle);
 	meshComponentActor3->CreateMaterial(materialHandle1);
-	actor3->RegisterComponent<suz::MeshComponent>(meshComponentActor3);
-	actor3->SetActorWorldLocation({ 3.0f,0.0f,1.5f });
 
 	/* 添加点光源 */
-	suz::LightComponent* lightComponent = new suz::LightComponent("DefaultLight");
-	light->RegisterComponent<suz::LightComponent>(lightComponent);
+	suz::LightComponent* lightComponent = light->CreateDefaultSubComponent<suz::LightComponent>("DefaultLight");
 
 	/* 定义玩家Actor */
-	suz::PlayerController* player = new suz::PlayerController(m_scene.get());
+	suz::PlayerController* player = suz::PlayerController::CreateDefaultPlayerController(m_scene.get());
 	m_scene->RegisterDefaultPlayer(player);
 
-	suz::CameraComponent* camera = new suz::CameraComponent();
-	player->RegisterComponent<suz::CameraComponent>(camera);
+	suz::CameraComponent* camera = player->CreateDefaultSubComponent<suz::CameraComponent>();
 	player->SetActorLocation({ 0.0f,0.0f,0.0f });
 	player->SetActorRotation({ 0.0f,0.0f,0.0f });
 

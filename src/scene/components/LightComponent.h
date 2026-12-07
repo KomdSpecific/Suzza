@@ -15,6 +15,7 @@ namespace suz
 	public:
 		LightComponent();
 		LightComponent(const String& ComponentName);
+		LightComponent(Actor* OwnerActor, const String& ComponentName);
 
 		virtual void BeginPlay() override;
 		virtual void Update(float DeltaTime) override;

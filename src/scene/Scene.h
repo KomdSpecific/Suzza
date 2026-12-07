@@ -8,9 +8,16 @@
 
 namespace suz
 {
+	struct RenderContext;
+
+	class Render;
+	class InputManager;
+
 	class Scene
 	{
 	public:
+		void InitContext(RenderContext& Context, Render* InRender, InputManager* InInputManager);
+
 		bool RegisterActor(Actor* TargetActor);
 		bool RegisterActor(Actor* TargetActor, Actor* ParentActor, bool bRegisterComponents = false);
 		void MarkedActorDestroy(Actor* TargetActor);
@@ -26,6 +33,10 @@ namespace suz
 	private:
 		bool CheckWouldCreateCycle(Actor* TargetActor, Actor* ParentActor);
 
+		RenderContext* m_renderContext = nullptr;
+		Render* m_render = nullptr;
+		InputManager* m_inputManager = nullptr;
+
 		std::vector<std::unique_ptr<Actor>> m_actorList = {};		// 存放场景所有Actor对象
 		std::vector<Actor*> m_rootActorList = {};					// 存放场景所有根Actor对象
 
@@ -36,5 +47,9 @@ namespace suz
 		inline const std::vector<Actor*>& GetSceneRootActorList() const { return m_rootActorList; }
 
 		inline PlayerController* GetDefaultPlayer() { return m_defaultPlayer.get(); }
+
+		inline RenderContext* GetRenderContext() { return m_renderContext; }
+		inline Render* GetEngineRender() { return m_render; }
+		inline InputManager* GetEngineInputManager() { return m_inputManager; }
 	};
 }

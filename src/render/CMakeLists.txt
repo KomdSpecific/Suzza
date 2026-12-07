@@ -32,6 +32,9 @@ target_include_directories(Suzza_Render_Scene PUBLIC
 
 target_link_libraries(Suzza_Render_Scene PUBLIC
 	Suzza_Render_Vulkan
+	Brocast_Delegate_Moudle
+	Image_Loader_Moudle
+	Model_Loader_Moudle
 	glm
 )
 
@@ -53,7 +56,6 @@ target_link_libraries(Suzza_Vulkan_Core PUBLIC
 	glfw
 	glm
 	Suzza_Render_Rhi
-	Suzza_Render_Scene
 )
 
 

@@ -155,7 +155,7 @@ namespace suz
 
 		void RegisterClassInfo(const std::string& ClassName, const ClassInfo& InClassInfo);
 
-		static void RegisterAllReflectionClass();
+		static void RegisterAllReflectionClass(ReflectionSystem& InReflectionSystem);
 
 	private:
 		ReflectionSystem(ReflectionSystem&) = delete;

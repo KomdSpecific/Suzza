@@ -1,7 +1,10 @@
 #include "MeshComponent.h"
-#include "Engine.h"
 #include "Actor.h"
-#include "model/Render.h"
+#include "Scene.h"
+#include "RenderContext.h"
+#include "Render.h"
+
+#include "debug/SuzzaLog.h"
 
 namespace suz
 {
@@ -15,19 +18,25 @@ namespace suz
 	{
 	}
 
-	MeshComponent::MeshComponent(Mesh* mesh, Material* material)
+	MeshComponent::MeshComponent(Actor* OwnerActor, const String& ComponentName)
+		: Super(OwnerActor, ComponentName)
+	{
+	}
+
+	MeshComponent::MeshComponent(Actor* OwnerActor, const String& ComponentName, Mesh* mesh, Material* material)
+		: Super(OwnerActor, ComponentName)
 	{
 		if (!mesh || !material) return;
 
 		/* 注册网格 */
-		MeshResourceManager& meshManager = Engine::GetMeshResourceManager();
+		MeshResourceManager& meshManager = *GetOwnerScene()->GetRenderContext()->meshResourceManager;
 		MeshHandle handle = meshManager.LoadMesh(mesh);
 
 		m_meshPair.first = handle;
 		m_meshPair.second = meshManager.GetLoadedMesh(handle);
 
 		/* 注册材质 */
-		MaterialResourceManager& materialManager = Engine::GetMaterialResourceManager();
+		MaterialResourceManager& materialManager = *GetOwnerScene()->GetRenderContext()->materialResourceManager;
 		MaterialHandle materialHandle = materialManager.LoadMaterial(material);
 
 		m_materialPair.first = materialHandle;
@@ -40,7 +49,13 @@ namespace suz
 
 	void MeshComponent::CreateMesh(const MeshHandle& MeshId)
 	{
-		MeshResourceManager& meshManager = Engine::GetMeshResourceManager();
+		if (!GetOwnerScene())
+		{
+			SUZZA_LOG_ERROR("组件未注册Actor或Scene, 加载Mesh失败!");
+			return;
+		}
+
+		MeshResourceManager& meshManager = *GetOwnerScene()->GetRenderContext()->meshResourceManager;
 		Mesh* meshPtr = meshManager.GetLoadedMesh(MeshId);
 
 		if(meshPtr)
@@ -52,7 +67,13 @@ namespace suz
 
 	void MeshComponent::CreateMesh(const std::vector<Vertex>& Vertices, const std::vector<uint32>& Indices)
 	{
-		MeshResourceManager& meshManager = Engine::GetMeshResourceManager();
+		if (!GetOwnerScene())
+		{
+			SUZZA_LOG_ERROR("组件未注册Actor或Scene, 加载Mesh失败!");
+			return;
+		}
+
+		MeshResourceManager& meshManager = *GetOwnerScene()->GetRenderContext()->meshResourceManager;
 		MeshHandle handle = meshManager.LoadMesh(Vertices, Indices);
 
 		m_meshPair.first = handle;
@@ -63,7 +84,13 @@ namespace suz
 	{
 		if (!mesh) return;
 
-		MeshResourceManager& meshManager = Engine::GetMeshResourceManager();
+		if (!GetOwnerScene())
+		{
+			SUZZA_LOG_ERROR("组件未注册Actor或Scene, 加载Mesh失败!");
+			return;
+		}
+
+		MeshResourceManager& meshManager = *GetOwnerScene()->GetRenderContext()->meshResourceManager;
 		MeshHandle handle = meshManager.LoadMesh(mesh);
 
 		m_meshPair.first = handle;
@@ -72,7 +99,13 @@ namespace suz
 
 	void MeshComponent::CreateMaterial(const MaterialHandle& MaterialHandle)
 	{
-		MaterialResourceManager& materialManager = Engine::GetMaterialResourceManager();
+		if (!GetOwnerScene())
+		{
+			SUZZA_LOG_ERROR("组件未注册Actor或Scene, 加载Material失败!");
+			return;
+		}
+
+		MaterialResourceManager& materialManager = *GetOwnerScene()->GetRenderContext()->materialResourceManager;
 		Material* materialPtr = materialManager.GetLoadedMaterial(MaterialHandle);
 
 		if (materialPtr)
@@ -86,7 +119,13 @@ namespace suz
 	{
 		if (!material) return;
 
-		MaterialResourceManager& materialManager = Engine::GetMaterialResourceManager();
+		if (!GetOwnerScene())
+		{
+			SUZZA_LOG_ERROR("组件未注册Actor或Scene, 加载Material失败!");
+			return;
+		}
+
+		MaterialResourceManager& materialManager = *GetOwnerScene()->GetRenderContext()->materialResourceManager;
 		MaterialHandle materialHandle = materialManager.LoadMaterial(material);
 
 		m_materialPair.first = materialHandle;
@@ -97,12 +136,12 @@ namespace suz
 	{
 		if (!m_meshPair.second)
 		{
-			m_meshPair.second = Engine::GetMeshResourceManager().GetLoadedMesh(m_meshPair.first);
+			m_meshPair.second = GetOwnerScene()->GetRenderContext()->meshResourceManager->GetLoadedMesh(m_meshPair.first);
 		}
 
 		if (!m_materialPair.second)
 		{
-			m_materialPair.second = Engine::GetMaterialResourceManager().GetLoadedMaterial(m_materialPair.first);
+			m_materialPair.second = GetOwnerScene()->GetRenderContext()->materialResourceManager->GetLoadedMaterial(m_materialPair.first);
 		}
 	}
 
@@ -116,7 +155,7 @@ namespace suz
 		modelConstant.shininess = m_shininess;
 
 		/* 提交Mesh到渲染队列, 能够获取顶点、索引缓冲区 */
-		Engine::GetEngineInstance().GetRender()->SubmitMesh(m_meshPair.second, modelConstant);
+		GetOwnerScene()->GetEngineRender()->SubmitMesh(m_meshPair.second, modelConstant);
 	}
 
 	void MeshComponent::Destroy()

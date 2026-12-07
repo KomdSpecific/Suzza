@@ -6,10 +6,12 @@
 
 namespace suz
 {
+	struct RenderContext;
+
 	class Texture
 	{
 	public:
-		Texture();
+		Texture(RenderContext& Context);
 		~Texture();
 
 		void InitTexture(const std::string FilePath = "");
@@ -24,6 +26,7 @@ namespace suz
 
 		VkPhysicalDevice m_physcialDevice;
 		VkDevice m_device;
+		RenderContext* m_renderContext = nullptr;
 
 		VkImage m_textureImage = {};
 		VkDeviceMemory m_textureMemory = {};

@@ -1,34 +1,25 @@
 #include "Material.h"
-#include "Engine.h"
+#include "RenderContext.h"
 #include "VulkanResourceManager.h"
 
 #include "debug/SuzzaLog.h"
 
 namespace suz
 {
-	Material::Material(const std::string& FilePath)
+	Material::Material(RenderContext& Context, const std::string& FilePath)
 	{
-		m_texture = std::make_unique<Texture>();
+		m_texture = std::make_unique<Texture>(Context);
 
 		m_texture->InitTexture(FilePath);
 	}
 
 	Material::~Material()
 	{
-		if (*m_isAlive)
-		{
-			SUZZA_LOG_ERROR("Class Material Warning: 未调用Destroy手动销毁!");
-			Destroy();
-		}
 	}
 
 	void Material::Destroy()
 	{
-		if (!(*m_isAlive)) return;
-
 		m_texture->Destroy();
-
-		*m_isAlive = false;
 	}
 
 	void Material::SetMaterialSlot(const uint16& SlotIndex)

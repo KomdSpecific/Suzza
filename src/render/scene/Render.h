@@ -6,6 +6,8 @@
 
 namespace suz
 {
+	struct RenderContext;
+
 	class Mesh;
 	class PipelineLayout;
 	class Pipeline;
@@ -25,7 +27,7 @@ namespace suz
 	class Render
 	{
 	public:
-		Render();
+		Render(RenderContext& Context);
 		~Render();
 
 		void SubmitMesh(Mesh* TargetMesh, const ModelConstant& Constant);
@@ -46,6 +48,8 @@ namespace suz
 
 		ViewportConfig CreateViewportConfig(RhiExtent2D Extent);
 
+		RenderContext* m_renderContext;
+
 		RenderPass* m_renderPass;
 		SwapChain* m_swapChain;
 		CommandContext* m_commandContext;
@@ -63,11 +67,11 @@ namespace suz
 		Pipeline* m_sceneViewportGridPipeline;
 
 		/* 纹理插槽 */
-		BindlessSlotsAllocator& m_bindlessSlotsAllocator;
+		BindlessSlotsAllocator* m_bindlessSlotsAllocator;
 
 #pragma region SCENE_VIEWPORT_RESOURCE
 		/* 抽象渲染后端 */
-		IRenderDevice* m_renderDevice = nullptr;
+		IRenderDevice* m_renderDevice;
 
 		Array<RenderTargetHandle, MAX_FRAMES_IN_FLIGHT> m_renderHandles = {};		// 离屏渲染句柄
 		RhiExtent2D m_sceneViewportExtent = { 0,0 };					// 缓存场景视图大小
@@ -86,7 +90,5 @@ namespace suz
 
 	public:
 		ScenePass* GetScenePass();
-
-		inline void SetRenderDevice(IRenderDevice* RenderDevice) { m_renderDevice = RenderDevice; }
 	};
 }

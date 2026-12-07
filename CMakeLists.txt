@@ -10,7 +10,7 @@ project (SuzzaEngine)
 # 在正式发布时将此设置为ON而不是OFF
 # 设置是否为生产构建
 # Make Sure PRODUCTION_BUILD WHEN SEND TO INTERNET
-set(PRODUCTION_BUILD ON CACHE BOOL "Make this a production build")
+set(PRODUCTION_BUILD OFF CACHE BOOL "Make this a production build")
 # 开启compile_commands.json生成
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON CACHE INTERNAL "Generate compile_commands.json")
 
@@ -127,7 +127,7 @@ add_custom_target(shaders ALL
 
 # -------------------- 运行反射代码生成工具 ---------------------
 set(REFLECT_FILE_DIR "${CMAKE_SOURCE_DIR}/tool/ReflectGenerated/generated")
-set(SUZZA_SOURCE_DIR "${CMAKE_SOURCE_DIR}/src")
+set(SUZZA_SCENE_SOURCE_DIR "${CMAKE_SOURCE_DIR}/src/scene")
 set(COMPILE_COMMANDS_JSON_PATH "${CMAKE_BINARY_DIR}/compile_commands.json")
 # exe文件路径
 set(REFLECT_GENERATER_EXE "${CMAKE_SOURCE_DIR}/tool/ReflectGenerated/GENERATED_REFLECT_CODE_PROGRAM.exe")
@@ -137,7 +137,7 @@ add_custom_command(
 	OUTPUT ${REFLECT_STAMP}
 	COMMAND ${REFLECT_GENERATER_EXE}
 		${REFLECT_FILE_DIR}
-		${SUZZA_SOURCE_DIR}
+		${SUZZA_SCENE_SOURCE_DIR}
 		${COMPILE_COMMANDS_JSON_PATH}
 	COMMAND ${CMAKE_COMMAND} -E touch ${REFLECT_STAMP}
 	DEPENDS ${COMPILE_COMMANDS_JSON_PATH} ${REFLECT_GENERATER_EXE}
@@ -183,7 +183,7 @@ if(NOT EXISTS "${REFLECT_FILE_DIR}/reflect_gen.stamp")
 	execute_process(
 		COMMAND ${REFLECT_GENERATER_EXE}
 			${REFLECT_FILE_DIR}
-			${SUZZA_SOURCE_DIR}
+			${SUZZA_SCENE_SOURCE_DIR}
 			${COMPILE_COMMANDS_JSON_PATH}
 		RESULT_VARIABLE REFLECT_GEN_RESULT
 	)

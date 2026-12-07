@@ -1,7 +1,7 @@
 #include "CameraComponent.h"
-#include "Engine.h"
 #include "Actor.h"
-#include "model/Render.h"
+#include "Scene.h"
+#include "Render.h"
 #include "math/Math.h"
 
 #include <glm/gtc/matrix_transform.hpp>
@@ -19,13 +19,18 @@ namespace suz
 	{
 	}
 
+	CameraComponent::CameraComponent(Actor* OwnerActor, const std::string& ComponentName)
+		: Super(OwnerActor, ComponentName)
+	{
+	}
+
 	void CameraComponent::BeginPlay()
 	{
 	}
 
 	void CameraComponent::Update(float DeltaTime)
 	{
-		Render* render = Engine::GetEngineInstance().GetRender();
+		Render* render = GetOwnerScene()->GetEngineRender();
 
 		CameraViewportInfo viewportInfo{};
 		viewportInfo.cameraWorldLocation = glm::vec4(m_actorOwner->GetActorWorldLocation(), 1.0f);

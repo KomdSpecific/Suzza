@@ -1,10 +1,10 @@
 #pragma once
 
 #include "Component.h"
-#include "model/Mesh.h"
-#include "model/Material.h"
+#include "Mesh.h"
+#include "Material.h"
 #include "macros/ReflectMacros.h"
-#include "model/ModelResourceManager.h"
+#include "ModelResourceManager.h"
 #include "MeshComponent.generated.h"
 
 namespace suz
@@ -16,7 +16,8 @@ namespace suz
 	public:
 		MeshComponent();
 		MeshComponent(const std::string& ComponentName);
-		MeshComponent(Mesh* mesh, Material* material);
+		MeshComponent(Actor* OwnerActor, const String& ComponentName);
+		MeshComponent(Actor* OwnerActor, const String& ComponentName, Mesh* mesh, Material* material);
 		~MeshComponent();
 
 		void CreateMesh(const MeshHandle& MeshId);

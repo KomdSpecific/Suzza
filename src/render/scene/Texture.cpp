@@ -1,5 +1,5 @@
 #include "Texture.h"
-#include "Engine.h"
+#include "RenderContext.h"
 #include "VulkanResourceManager.h"
 #include "functionLibrary/VulkanFunctionLibrary.h"
 #include "ImageLoaderManager.h"
@@ -9,9 +9,10 @@
 
 namespace suz
 {
-	Texture::Texture()
-		: m_device(Engine::GetVulkanResourceManager().GetDevice()->GetDevice()),
-		m_physcialDevice(Engine::GetVulkanResourceManager().GetPhysicalDevice()->GetPhysicalDevice())
+	Texture::Texture(RenderContext& Context)
+		: m_physcialDevice(Context.vulkanResourceManager->GetDeviceContext().physicalDevice),
+		m_device(Context.vulkanResourceManager->GetDeviceContext().device),
+		m_renderContext(&Context)
 	{
 	}
 
@@ -44,24 +45,24 @@ namespace suz
 
 	void Texture::UpdateTextureSlot(uint16 SlotIndex)
 	{
-		VulkanResourceManager& vkManager = Engine::GetVulkanResourceManager();
-		vkManager.GetDescriptor()->UpdateBindlessDescriptor(m_textureImageView, vkManager.GetTextureSampler()->GetTextureSampler(), SlotIndex);
+		VulkanResourceManager* vkManager = m_renderContext->vulkanResourceManager;
+		vkManager->GetDescriptor()->UpdateBindlessDescriptor(m_textureImageView, vkManager->GetTextureSampler()->GetTextureSampler(), SlotIndex);
 	}
 
 	void Texture::CreateTextureImage(const std::string FilePath)
 	{
-		CommandContext* commandContext = Engine::GetVulkanResourceManager().GetCommandContext();
-		BufferContext* bufferContext = Engine::GetVulkanResourceManager().GetBufferContext();
+		CommandContext* commandContext = m_renderContext->vulkanResourceManager->GetCommandContext();
+		BufferContext* bufferContext = m_renderContext->vulkanResourceManager->GetBufferContext();
 
 		ImageData image{};
 		if (FilePath.empty())
 		{
 			std::filesystem::path filePath = FileSystem::GetAssetsFolder() / "textures" / "brick.jpg";
-			image = Engine::GetImageLoaderManager().LoadImage(filePath.string());
+			image = m_renderContext->imageLoaderManager->LoadImage(filePath.string());
 		}
 		else
 		{
-			image = Engine::GetImageLoaderManager().LoadImage(FilePath);
+			image = m_renderContext->imageLoaderManager->LoadImage(FilePath);
 		}
 
 		VkDeviceSize imageSize = image.texWidth * image.texHeight * 4;
@@ -79,7 +80,7 @@ namespace suz
 		vkUnmapMemory(m_device, stagingMemory);
 
 		/* 清理原始像素数组 */
-		Engine::GetImageLoaderManager().UnLoadImage(image);
+		m_renderContext->imageLoaderManager->UnLoadImage(image);
 
 		VulkanFunctionLibrary::CreateImage(
 			m_physcialDevice,

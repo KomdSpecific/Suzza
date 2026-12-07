@@ -1,8 +1,7 @@
 #pragma once
 
-#include "BaseObject.h"
 #include "SuzzaTypes.h"
-#include "graphics/Texture.h"
+#include "Texture.h"
 #include "macros/VkMacro.h"
 
 #include <string>
@@ -10,13 +9,15 @@
 
 namespace suz
 {
-	class Material : public BaseObject
+	struct RenderContext;
+
+	class Material
 	{
 	public:
-		Material(const std::string& FilePath = "");
+		explicit Material(RenderContext& Context, const std::string& FilePath = "");
 		~Material();
 
-		virtual void Destroy() override;
+		void Destroy();
 
 		void SetMaterialSlot(const uint16& SlotIndex);
 		const uint16& GetMaterialSlot() const;

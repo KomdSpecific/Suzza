@@ -1,6 +1,7 @@
 #pragma once
 
 #include "MainWindow.h"
+#include "RenderContext.h"
 
 #include <memory>
 #include <chrono>
@@ -54,6 +55,7 @@ namespace suz
 
 	private:
 		VulkanBackendContext CreateVulkanBackendContext();
+		RenderContext CreateRenderContext();
 
 		/* Vulkan资源管理器, 负责管理Vulkan的资源(交换链、管线、缓冲区等)生命周期 */
 		static VulkanResourceManager m_vkResourceManager;
@@ -81,6 +83,8 @@ namespace suz
 		/* 渲染每帧 */
 		std::unique_ptr<Render> m_render = nullptr;
 
+		RenderContext m_renderContext;
+
 #ifdef EDITOR
 		/* 编辑器UI */
 		std::unique_ptr<EditorUI> m_editorUI = nullptr;
@@ -94,5 +98,7 @@ namespace suz
 		IRenderDevice* GetRenderDevice();
 
 		inline MainWindow* GetMainWindow() { return m_mainWindow.get(); }
+
+		inline RenderContext& GetRenderContext() { return m_renderContext; }
 	};
 }

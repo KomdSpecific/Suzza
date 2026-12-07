@@ -1,19 +1,27 @@
 #include "MovementComponent.h"
 #include "Actor.h"
-#include "Engine.h"
+#include "Scene.h"
+#include "InputManager.h"
 #include "math/Math.h"
 
-#include <iostream>
+#define GLFW_INCLUDE_VULKAN
+#include <GLFW/glfw3.h>
+
+#include "debug/SuzzaLog.h"
 
 namespace suz
 {
 	MovementComponent::MovementComponent()
-		: Super(), m_inputManager(Engine::GetEngineInstance().GetMainWindow()->GetInputManager())
 	{
 	}
 
 	MovementComponent::MovementComponent(const std::string& ComponentName)
-		: Super(ComponentName), m_inputManager(Engine::GetEngineInstance().GetMainWindow()->GetInputManager())
+		: Super(ComponentName)
+	{
+	}
+
+	MovementComponent::MovementComponent(Actor* OwnerActor, const String& ComponentName, InputManager* InInputManager)
+		: Super(OwnerActor, ComponentName), m_inputManager(InInputManager)
 	{
 	}
 
@@ -23,12 +31,12 @@ namespace suz
 
 	void MovementComponent::Update(float DeltaTime)
 	{
-		if (m_inputManager.IsMouseKeyPressed(GLFW_MOUSE_BUTTON_LEFT))
+		if (m_inputManager->IsMouseKeyPressed(GLFW_MOUSE_BUTTON_LEFT))
 		{
 			glm::quat actorRot = m_actorOwner->GetActorQuatRotation();
 
-			const glm::vec2 cursorOldLoc = m_inputManager.GetMouseOldLocation();
-			const glm::vec2 cursorCurrentLoc = m_inputManager.GetMouseCurrentLocation();
+			const glm::vec2 cursorOldLoc = m_inputManager->GetMouseOldLocation();
+			const glm::vec2 cursorCurrentLoc = m_inputManager->GetMouseCurrentLocation();
 
 			float deltaX = cursorCurrentLoc.x - cursorOldLoc.x;
 			float deltaY = cursorCurrentLoc.y - cursorOldLoc.y;
@@ -56,20 +64,20 @@ namespace suz
 		/* 计算移动变化量 */
 		glm::vec3 deltaMove = glm::vec3(0.0f);
 
-		if (m_inputManager.IsKeywordKeyPressed(GLFW_KEY_A))
+		if (m_inputManager->IsKeywordKeyPressed(GLFW_KEY_A))
 		{
 			deltaMove -= right * m_moveSpeed * DeltaTime;
 		}
-		else if (m_inputManager.IsKeywordKeyPressed(GLFW_KEY_D))
+		else if (m_inputManager->IsKeywordKeyPressed(GLFW_KEY_D))
 		{
 			deltaMove += right * m_moveSpeed * DeltaTime;
 		}
 
-		if (m_inputManager.IsKeywordKeyPressed(GLFW_KEY_W))
+		if (m_inputManager->IsKeywordKeyPressed(GLFW_KEY_W))
 		{
 			deltaMove += forward * m_moveSpeed * DeltaTime;
 		}
-		else if (m_inputManager.IsKeywordKeyPressed(GLFW_KEY_S))
+		else if (m_inputManager->IsKeywordKeyPressed(GLFW_KEY_S))
 		{
 			deltaMove -= forward * m_moveSpeed * DeltaTime;
 		}

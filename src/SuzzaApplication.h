@@ -1,12 +1,11 @@
 #pragma once
 
 #include "Scene.h"
-#include "model/Mesh.h"
 
 class SuzzaApplication
 {
 public:
-	SuzzaApplication() = default;
+	SuzzaApplication() : m_scene(std::make_unique<suz::Scene>()) {}
 
 	bool Init();
 

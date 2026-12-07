@@ -23,7 +23,8 @@ target_link_libraries("${PROJECT_NAME}" PUBLIC
 
 	Suzza_Shared_Moudle
 	Suzza_Core_Moudle
-	Suzza_Engine_Moudle
+	Suzza_Render_Scene
+
 	Suzza_Reflect_Moudle
 	Suzza_Reflect_Generated
 

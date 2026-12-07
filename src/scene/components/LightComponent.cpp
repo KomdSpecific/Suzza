@@ -1,16 +1,22 @@
 #include "LightComponent.h"
 #include "Actor.h"
-#include "Engine.h"
-#include "model/Render.h"
+#include "Scene.h"
+#include "Render.h"
 
 namespace suz
 {
 	LightComponent::LightComponent()
+		: Super()
 	{
 	}
 
 	LightComponent::LightComponent(const String& ComponentName)
 		: Super(ComponentName)
+	{
+	}
+
+	LightComponent::LightComponent(Actor* OwnerActor, const String& ComponentName)
+		: Super(OwnerActor, ComponentName)
 	{
 	}
 
@@ -30,7 +36,7 @@ namespace suz
 		illuminate.Kl = m_Kl;
 		illuminate.Kq = m_Kq;
 
-		Engine::GetEngineInstance().GetRender()->SubmitIlluminate(illuminate);
+		GetOwnerScene()->GetEngineRender()->SubmitIlluminate(illuminate);
 	}
 
 	void LightComponent::Destroy()

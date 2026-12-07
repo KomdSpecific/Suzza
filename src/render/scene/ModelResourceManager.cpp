@@ -1,5 +1,5 @@
 #include "ModelResourceManager.h"
-#include "Engine.h"
+#include "RenderContext.h"
 
 #include "debug/SuzzaLog.h"
 
@@ -26,7 +26,7 @@ namespace suz
 
 	MeshHandle MeshResourceManager::LoadMesh(const std::vector<Vertex>& Vertices, const std::vector<uint32>& Indices)
 	{
-		Mesh* mesh = new Mesh(Vertices, Indices);
+		Mesh* mesh = new Mesh(Vertices, Indices, *m_renderContext);
 		HandleBase base = Allocate(mesh);
 
 		return MeshHandle(base.index, base.generation);
@@ -78,7 +78,7 @@ namespace suz
 
 		MaterialHandle handle(base.index, base.generation);
 		/* 给材质分配纹理插槽 */
-		uint16 slotIndex = Engine::GetBindlessSlotsAllocator().AllocateBindlessSlots(handle);
+		uint16 slotIndex = m_renderContext->bindlessSlotsAllocator->AllocateBindlessSlots(handle);
 		if (slotIndex == MAX_SAMPLED_TEXTURE_IMAGES_SLOTS)
 		{
 			SUZZA_LOG_ERROR("分配纹理插槽失败, 插槽正在被旧资源占用!");
@@ -95,7 +95,7 @@ namespace suz
 		if (!material) return;
 
 		/* 标记纹理插槽待释放 */
-		Engine::GetBindlessSlotsAllocator().MarkedTargetSlotsRelease(Handle);
+		m_renderContext->bindlessSlotsAllocator->MarkedTargetSlotsRelease(Handle);
 		/* 重置材质纹理插槽为默认值 */
 		material->SetMaterialSlot(MAX_SAMPLED_TEXTURE_IMAGES_SLOTS);
 
@@ -111,14 +111,10 @@ namespace suz
 
 	void BindlessSlotsAllocator::Destroy()
 	{
-		if (!(*m_isAlive)) return;
-
 		m_textureSlots.clear();
 		m_slotsStatus = { false };
 
 		m_waitReleaseSlots.clear();
-
-		*m_isAlive = false;
 	}
 
 	uint16 BindlessSlotsAllocator::AllocateBindlessSlots(const MaterialHandle& Handle)

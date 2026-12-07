@@ -1,7 +1,7 @@
 #pragma once
 
 #include "BaseObject.h"
-#include "input/InputManager.h"
+#include "InputManager.h"
 #include "MultipleDelegateDeclareMacro.h"
 
 #define GLFW_INCLUDE_VULKAN

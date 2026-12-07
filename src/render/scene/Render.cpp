@@ -1,7 +1,7 @@
 #include "Render.h"
+#include "RenderContext.h"
 #include "FrameContext.h"
 #include "ScenePass.h"
-#include "Engine.h"
 #include "ModelResourceManager.h"
 #include "RenderDevice.h"
 #include "VulkanResourceManager.h"
@@ -12,10 +12,12 @@
 
 namespace suz
 {
-	Render::Render()
-		: m_bindlessSlotsAllocator(Engine::GetBindlessSlotsAllocator())
+	Render::Render(RenderContext& Context)
+		: m_renderContext(&Context),
+		m_renderDevice(Context.renderDevice),
+		m_bindlessSlotsAllocator(Context.bindlessSlotsAllocator)
 	{
-		VulkanResourceManager& vkManager = Engine::GetVulkanResourceManager();
+		VulkanResourceManager& vkManager = *Context.vulkanResourceManager;
 		Device* device = vkManager.GetDevice();
 		SyncObject* syncObject = vkManager.GetSyncObject();
 
@@ -180,7 +182,7 @@ namespace suz
 			return;
 		}
 		/* 2. 释放上一帧的纹理插槽 */
-		m_bindlessSlotsAllocator.ReleaseSlots();
+		m_renderContext->bindlessSlotsAllocator->ReleaseSlots();
 		/* 拷贝摄像机矩阵数据到uniform缓冲区映射内存 */
 		UpdateModelTransform();
 		UpdateIllumerateInfo();

@@ -6,8 +6,8 @@
 #include "SuzzaApplication.h"
 #include "ImGuiUIRender.h"
 #include "ImGuiUIVulkanImpl.h"
-#include "model/Render.h"
-#include "model/ScenePass.h"
+#include "Render.h"
+#include "ScenePass.h"
 #include "ReflectionInfo.h"
 
 namespace suz
