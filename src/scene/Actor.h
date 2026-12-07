@@ -158,7 +158,7 @@ namespace suz
 		else
 		{
 			/* 让组件知道当前Actor, 也让当前Actor知道组件 */
-			TComp* component = new TComp(this, ComponentName, (std::forward<TArgs>(Args), ...));
+			TComp* component = new TComp(this, ComponentName, std::forward<TArgs>(Args)...);
 			if (!this->RegisterComponent<TComp>(component))
 			{
 				delete component;

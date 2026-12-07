@@ -33,6 +33,12 @@ namespace suz
 
 	Scene* Component::GetOwnerScene()
 	{
+		if (!m_actorOwner)
+		{
+			SUZZA_LOG_ERROR("组件未绑定Actor, 无法获取场景!");
+			return nullptr;
+		}
+
 		return m_actorOwner->GetOwnerScene();
 	}
 

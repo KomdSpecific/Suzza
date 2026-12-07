@@ -19,8 +19,6 @@ target_include_directories("${PROJECT_NAME}" PUBLIC
 )
 
 target_link_libraries("${PROJECT_NAME}" PUBLIC
-	glm
-
 	Suzza_Shared_Moudle
 	Suzza_Core_Moudle
 	Suzza_Render_Scene

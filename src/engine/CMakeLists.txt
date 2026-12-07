@@ -18,20 +18,25 @@ target_include_directories("${PROJECT_NAME}" PUBLIC
 	"${CMAKE_CURRENT_SOURCE_DIR}"
 )
 
-target_link_libraries("${PROJECT_NAME}" PUBLIC
-	glfw
-	glm
-	Vulkan::Vulkan
+target_link_libraries("${PROJECT_NAME}"
+	PUBLIC
+		glfw
+		glm
+		Vulkan::Vulkan
 
-	Suzza_Application
-	Suzza_Shared_Moudle
-	Suzza_Core_Moudle
-	Suzza_Scene_Moudle
-	Suzza_UIRender_Moudle
-	Suzza_Render_Vulkan
-	Suzza_Vulkan_Core
+		Suzza_Shared_Moudle
+		Suzza_Core_Moudle
 
-	Brocast_Delegate_Moudle
-	Image_Loader_Moudle
-	Model_Loader_Moudle
+		Suzza_Render_Scene
+		Brocast_Delegate_Moudle
+
+	PRIVATE
+		Suzza_Application
+		Suzza_Scene_Moudle
+		Suzza_UIRender_Moudle
+		Suzza_Render_Vulkan
+		Suzza_Vulkan_Core
+
+		Image_Loader_Moudle
+		Model_Loader_Moudle
 )

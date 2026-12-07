@@ -218,10 +218,10 @@ namespace suz
 		m_materialResourceManager.Destroy();
 		/* 图像Bindless插槽统一释放 */
 		m_bindlessSlotsAllocator.Destroy();
+		/* 销毁离屏渲染设备 */
+		m_renderDevice.reset();
 		/* 调用Vulkan资源管理器统一销毁 */
 		m_vkResourceManager.Destroy();
-
-		m_renderDevice.reset();
 
 		m_mainWindow->Destroy();
 	}

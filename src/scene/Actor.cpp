@@ -79,6 +79,11 @@ namespace suz
 	void Actor::SetOwnerScene(Scene* OwnerScene)
 	{
 		m_scene = OwnerScene;
+
+		for (Actor* childActor : m_childActors)
+		{
+			childActor->SetOwnerScene(OwnerScene);
+		}
 	}
 
 	void Actor::SetParentActor(Actor* ParentActor)

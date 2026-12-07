@@ -153,17 +153,15 @@ namespace suz
 			std::vector<Vertex> vertex{};
 			CopyVertexDataStruct(model.vertices, vertex);
 
-			suz::MeshComponent* meshComponent = new suz::MeshComponent();
+			Actor* actor = new Actor();
+			RegisterActor(actor);
+			suz::MeshComponent* meshComponent = actor->CreateDefaultSubComponent<MeshComponent>();
 			/* 加载Mesh */
 			meshComponent->CreateMesh(vertex, model.indices);
 
 			std::string texturePath = model.modelFolderPath + "/" + model.material.baseColorTexturePath;
 			/* 加载Material */
 			meshComponent->CreateMaterial(new Material(*m_renderContext, texturePath));
-
-			Actor* actor = new Actor();
-			RegisterActor(actor);
-			actor->RegisterComponent<MeshComponent>(meshComponent);
 		}
 	}
 
@@ -177,7 +175,7 @@ namespace suz
 
 		m_defaultPlayer->BeginPlay();
 
-		/* 仅对根节点进行Update逻辑 */
+		/* 仅对根节点进行BeginPlay逻辑 */
 		for (Actor* actor : m_rootActorList)
 		{
 			actor->BeginPlay();
@@ -229,6 +227,7 @@ namespace suz
 		if (m_defaultPlayer)
 		{
 			m_defaultPlayer->Destroy();
+			m_defaultPlayer.reset();
 		}
 
 		m_rootActorList.clear();

@@ -62,9 +62,9 @@ add_subdirectory(shared)
 add_subdirectory(src/core)
 add_subdirectory(src/engine)
 add_subdirectory(src/reflection)
+add_subdirectory(src/surface)
 add_subdirectory(src/render)
 add_subdirectory(src/scene)
-add_subdirectory(src/surface)
 
 add_subdirectory(thirdparty/cgltf)
 add_subdirectory(thirdparty/glfw)
@@ -207,9 +207,19 @@ target_include_directories(Suzza_Reflect_Generated PUBLIC
 )
 
 target_link_libraries(Suzza_Reflect_Generated PRIVATE
+	glm
+	Vulkan::Vulkan
+	Brocast_Delegate_Moudle
+
+	Suzza_Render_Rhi
+
 	Suzza_Shared_Moudle
-	Suzza_Scene_Moudle
 	Suzza_Reflect_Moudle
+)
+# Suzza_Reflect_Generated 只需要 scene 和 render 模块的头文件
+target_include_directories(Suzza_Reflect_Generated PRIVATE
+	"${CMAKE_CURRENT_SOURCE_DIR}/src/scene"
+	"${CMAKE_CURRENT_SOURCE_DIR}/src/render/scene"
 )
 
 # ------------------------------------------------------------
@@ -239,29 +249,9 @@ endif()
 
 target_link_libraries("${CMAKE_PROJECT_NAME}" PRIVATE
 	Suzza_Options
-	glfw
-	glm
-	imgui_docking
-	Vulkan::Vulkan
-	stb_image
-	cgltf
-
-	Suzza_Application
-	Suzza_Shared_Moudle
-	Suzza_Core_Moudle
 	Suzza_Engine_Moudle
-	Suzza_Scene_Moudle
-	Suzza_Reflect_Moudle
-	Suzza_Reflect_Generated
-	Suzza_UIRender_Rhi
 	Suzza_UIRender_Moudle
-	Suzza_Render_Vulkan
-	Suzza_Vulkan_Core
-	Suzza_Render_Scene
-
-	Brocast_Delegate_Moudle
-	Image_Loader_Moudle
-	Model_Loader_Moudle
+	Suzza_Scene_Moudle
 )
 
 # 拷贝资产文件目录

@@ -31,11 +31,11 @@ target_include_directories(Suzza_Render_Scene PUBLIC
 )
 
 target_link_libraries(Suzza_Render_Scene PUBLIC
+	Suzza_Render_Rhi
 	Suzza_Render_Vulkan
 	Brocast_Delegate_Moudle
 	Image_Loader_Moudle
 	Model_Loader_Moudle
-	glm
 )
 
 
@@ -72,20 +72,10 @@ target_include_directories(Suzza_Render_Vulkan PUBLIC
 	"${CMAKE_CURRENT_SOURCE_DIR}/vulkan/core"
 )
 
-if(PRODUCTION_BUILD)
-	target_link_libraries(Suzza_Render_Vulkan PUBLIC
-		Vulkan::Vulkan
-	
-		Suzza_Render_Rhi
-		Suzza_Vulkan_Core
-		Suzza_UIRender_Rhi
-	)
-else()
-	target_link_libraries(Suzza_Render_Vulkan PUBLIC
-		Vulkan::Vulkan
-	
-		Suzza_Render_Rhi
-		Suzza_Vulkan_Core
-		Suzza_UIRender_Moudle
-	)
-endif()
+target_link_libraries(Suzza_Render_Vulkan PUBLIC
+	Vulkan::Vulkan
+
+	Suzza_Render_Rhi
+	Suzza_Vulkan_Core
+	Suzza_UIRender_Rhi
+)
