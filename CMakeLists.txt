@@ -39,8 +39,7 @@ if(PRODUCTION_BUILD)
 
 else()
 	# 非生产环境默认开启编辑器
-	add_compile_definitions(EDITOR)
-
+	target_compile_definitions(Suzza_Options INTERFACE EDITOR)
 	target_compile_definitions(Suzza_Options INTERFACE PRODUCTION_BUILD=0)
 
 endif()
@@ -56,17 +55,7 @@ find_package(Vulkan REQUIRED)
 
 
 # 添加指定的第三方库
-add_subdirectory(shared)
-
-add_subdirectory(src/core)
-add_subdirectory(src/engine)
-add_subdirectory(src/platform)
-add_subdirectory(src/reflection)
-add_subdirectory(src/surface)
-add_subdirectory(src/render)
-add_subdirectory(src/editor)
-add_subdirectory(src/scene)
-
+# 1. 优先链接第三方库
 add_subdirectory(thirdparty/cgltf)
 add_subdirectory(thirdparty/glfw)
 add_subdirectory(thirdparty/glm)
@@ -76,6 +65,19 @@ add_subdirectory(thirdparty/stb_image)
 add_subdirectory(tool/broadcast)
 add_subdirectory(tool/imageloader)
 add_subdirectory(tool/modelloader)
+
+# 2. 链接核心共用必需库
+add_subdirectory(shared)
+add_subdirectory(src/core)
+
+# 3. 链接子模块库
+add_subdirectory(src/reflection)
+add_subdirectory(src/surface)
+add_subdirectory(src/engine)
+add_subdirectory(src/platform)
+add_subdirectory(src/render)
+add_subdirectory(src/editor)
+add_subdirectory(src/scene)
 
 
 # ---------------------- Vulkan着色器源码编译 ------------------------
@@ -182,8 +184,9 @@ target_link_libraries(Suzza_Application PRIVATE
 # ------------------------------------------------------------
 
 
+# ------------------------------------------------------------
 # 反射生成目录被 gitignore，干净检出时不存在：configure 阶段先补一次，避免 glob 为空
-if(NOT EXISTS "${REFLECT_FILE_DIR}/reflect_gen.stamp")
+if(NOT EXISTS "${REFLECT_STAMP}")
 	file(MAKE_DIRECTORY "${REFLECT_FILE_DIR}")
 	execute_process(
 		COMMAND ${REFLECT_GENERATER_EXE}
@@ -196,6 +199,8 @@ if(NOT EXISTS "${REFLECT_FILE_DIR}/reflect_gen.stamp")
 		message(WARNING "反射代码预生成失败(退出码 ${REFLECT_GEN_RESULT})，将使用已有文件")
 	endif()
 endif()
+# ------------------------------------------------------------
+
 
 # ----------------------- 反射代码独立库 -----------------------
 add_library(Suzza_Reflect_Generated)
@@ -257,9 +262,14 @@ target_link_libraries("${CMAKE_PROJECT_NAME}" PRIVATE
 	Suzza_Options
 	Suzza_Engine_Moudle
 	Suzza_Platform_Moudle
-	Suzza_UISurface_Moudle
 	Suzza_Scene_Moudle
 )
+if(PRODUCTION_BUILD)
+	target_link_libraries("${CMAKE_PROJECT_NAME}" PRIVATE Suzza_UISurface_Stub)
+else()
+	target_link_libraries("${CMAKE_PROJECT_NAME}" PRIVATE Suzza_UISurface_Moudle)
+endif()
+# -----------------------------------------------------------------
 
 # 拷贝资产文件目录
 add_custom_command(TARGET ${CMAKE_PROJECT_NAME} POST_BUILD

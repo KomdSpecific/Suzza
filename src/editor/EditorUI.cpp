@@ -13,7 +13,8 @@
 namespace suz
 {
 	EditorUI::EditorUI()
-		: m_uiVulkanImpl(UniquePtr<ImGuiUIVulkanImpl>(new ImGuiUIVulkanImpl()))
+		: m_uiRender(UniquePtr<ImGuiUIRender>(new ImGuiUIRender())),
+		m_uiVulkanImpl(UniquePtr<ImGuiUIVulkanImpl>(new ImGuiUIVulkanImpl()))
 	{
 	}
 
@@ -24,15 +25,15 @@ namespace suz
 		IRenderDevice* RenderDevice
 	)
 	{
-		UniquePtr<ImGuiUIRender> uiRender = UniquePtr<ImGuiUIRender>(new ImGuiUIRender());
-		uiRender->Init(window,
+		m_uiVulkanImpl->Init(
+			window,
 			BackendContext.apiVersion,
 			BackendContext.instance,
 			BackendContext.physicalDevice, BackendContext.device,
 			BackendContext.graphicsQueueFamily, BackendContext.graphicsQueue,
 			BackendContext.mainRenderPass,
-			BackendContext.commandPool);
-		m_uiRender = UniquePtr<ImGuiUIRender>(std::move(uiRender));
+			BackendContext.commandPool
+		);
 
 		/* 绑定记录命令缓冲区广播委托 */
 		RecordCommandBufferDelegate& delegate = InRender->GetScenePass()->GetRecordCommandBufferDelegate();
@@ -46,7 +47,7 @@ namespace suz
 
 	void EditorUI::BeginFrame()
 	{
-		m_uiRender->BeginFrame();
+		m_uiVulkanImpl->BeginFrame();
 	}
 
 	void EditorUI::DrawSurface(SuzzaApplication* Application)
@@ -58,13 +59,13 @@ namespace suz
 
 	void EditorUI::RecordDrawCommandBuffer(const VkCommandBuffer& CommandBuffer)
 	{
-		m_uiRender->RecordDrawCommandBuffer(CommandBuffer);
+		m_uiVulkanImpl->RecordDrawCommandBuffer(CommandBuffer);
 	}
 
 	void EditorUI::Destroy()
 	{
 		m_sceneViewport.Destroy();
-		m_uiRender->Destroy();
+		m_uiVulkanImpl->Destroy();
 	}
 
 	void EditorUI::DrawHierarchyPanel(SuzzaApplication* Application)

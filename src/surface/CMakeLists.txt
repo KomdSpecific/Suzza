@@ -14,6 +14,7 @@ target_include_directories(Suzza_UISurface_Rhi INTERFACE
 )
 target_link_libraries(Suzza_UISurface_Rhi INTERFACE
 	Vulkan::Vulkan
+	Suzza_Shared_Moudle
 )
 
 
@@ -33,7 +34,6 @@ target_link_libraries("${PROJECT_NAME}" PUBLIC
 	imgui_docking
 	Vulkan::Vulkan
 
-	Suzza_Shared_Moudle
 	Suzza_Core_Moudle
 	Suzza_UISurface_Rhi
 )

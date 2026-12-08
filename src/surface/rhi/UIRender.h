@@ -41,10 +41,6 @@ namespace suz
 		virtual bool ShowVector2Float(const char* Label, float* Vector, const float Speed = 1.0f) = 0;
 		virtual bool ShowVector3Float(const char* Label, float* Vector, const float Speed = 1.0f) = 0;
 
-		/* 帧生命周期 */
-		virtual void BeginFrame() = 0;
-		virtual void RecordDrawCommandBuffer(const VkCommandBuffer& CommandBuffer) = 0;
-
 #pragma region SCENE_VIEWPORT_RENDER
 		/* 视口渲染 */
 		virtual void DockSpace() = 0;
@@ -54,8 +50,6 @@ namespace suz
 		virtual bool IsWindowHovered() = 0;
 
 #pragma endregion
-
-		virtual void Destroy() = 0;
 	};
 }
 #endif
