@@ -12,7 +12,7 @@
 | 文档 | 内容 |
 | --- | --- |
 | [构建与运行指南](docs/BUILD_zh.md) | 从一台干净机器开始，一步步装好环境并跑起来；含 Win10 / Win11 差异与常见报错排查（[English](docs/BUILD_en.md)） |
-| [源码导读](docs/codeReader.docx) | 25 页阅读地图：七站式阅读路线、核心机制、动手练习（[PDF](docs/codeReader.pdf) / [English](docs/codeReader_en.docx)） |
+| [源码导读](docs/codeReader_zh.docx) | 21 页阅读地图：七站式阅读路线、核心机制、动手练习（[PDF](docs/codeReader_zh.pdf) / [English](docs/codeReader_en.docx)） |
 
 ## 功能简介
 - Vulkan 渲染后端

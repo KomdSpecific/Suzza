@@ -3,7 +3,7 @@
 > **适用对象**：第一次接触本项目，也第一次用 CMake + Vulkan 的人。
 > **目标**：从一台干净的 Windows 机器，走到窗口里出现三个彩色立方体。
 > **预计耗时**：40～60 分钟，其中大部分时间在下载安装包。
-> **配套阅读**：[源码导读](codeReader.docx)（`docs/codeReader.docx`，另有 [中文 PDF](codeReader.pdf) 与 [英文版](codeReader_en.docx) / [英文 PDF](codeReader_en.pdf)）。
+> **配套阅读**：[源码导读](codeReader_zh.docx)（`docs/codeReader_zh.docx`，另有 [中文 PDF](codeReader_zh.pdf) 与 [英文版](codeReader_en.docx) / [英文 PDF](codeReader_en.pdf)）。
 
 ---
 

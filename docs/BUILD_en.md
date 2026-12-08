@@ -3,7 +3,7 @@
 > **Who this is for**: someone who has never touched this project, and has never used CMake + Vulkan before.
 > **Goal**: go from a clean Windows machine to three coloured cubes in a window.
 > **Time needed**: 40–60 minutes, most of it downloading installers.
-> **Companion document**: [source reading guide](codeReader_en.docx) (`docs/codeReader_en.docx`, also available as [PDF](codeReader_en.pdf); Chinese edition: [docx](codeReader.docx) / [PDF](codeReader.pdf)).
+> **Companion document**: [source reading guide](codeReader_en.docx) (`docs/codeReader_en.docx`, also available as [PDF](codeReader_en.pdf); Chinese edition: [docx](codeReader_zh.docx) / [PDF](codeReader_zh.pdf)).
 
 ---
 

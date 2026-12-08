@@ -78,7 +78,7 @@ if(PRODUCTION_BUILD)
 	
 		Suzza_Render_Rhi
 		Suzza_Vulkan_Core
-		Suzza_UISurface_Stub
+		Suzza_UISurface_Rhi
 	)
 else()
 	target_link_libraries(Suzza_Render_Vulkan PUBLIC
@@ -86,6 +86,6 @@ else()
 	
 		Suzza_Render_Rhi
 		Suzza_Vulkan_Core
-		Suzza_UISurface_Moudle
+		Suzza_UISurface_Stub
 	)
 endif()

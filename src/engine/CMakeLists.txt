@@ -42,3 +42,9 @@ target_link_libraries("${PROJECT_NAME}"
 		Image_Loader_Moudle
 		Model_Loader_Moudle
 )
+
+if(PRODUCTION_BUILD)
+	target_link_libraries("${PROJECT_NAME}" PRIVATE
+		Suzza_UISurface_Stub
+	)
+endif()

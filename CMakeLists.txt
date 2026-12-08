@@ -1,7 +1,7 @@
 # CMakeList.txt: SuzzaEngine 的 CMake 项目
 # 项目特定的逻辑。
 #
-cmake_minimum_required (VERSION 3.8)
+cmake_minimum_required (VERSION 3.20)
 
 set(CMAKE_CXX_STANDARD 20)
 
@@ -19,7 +19,6 @@ if (MSVC)
 	add_compile_options($<$<COMPILE_LANGUAGE:CXX>:/utf-8>)
 	add_compile_options($<$<COMPILE_LANGUAGE:C>:/utf-8>)
 
-	set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Release>:Release>")
 	set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 
 	string(REPLACE "/GR" "" CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS}")
@@ -133,7 +132,11 @@ set(SUZZA_SCENE_SOURCE_DIR "${CMAKE_SOURCE_DIR}/src/scene")
 set(COMPILE_COMMANDS_JSON_PATH "${CMAKE_BINARY_DIR}/compile_commands.json")
 # exe文件路径
 set(REFLECT_GENERATER_EXE "${CMAKE_SOURCE_DIR}/tool/ReflectGenerated/GENERATED_REFLECT_CODE_PROGRAM.exe")
-set(REFLECT_STAMP "${REFLECT_FILE_DIR}/reflect_gen.stamp")
+set(REFLECT_STAMP "${CMAKE_BINARY_DIR}/reflect_gen.stamp")
+# 用场景头文件当依赖，代替 compile_commands.json
+file(GLOB_RECURSE SCENE_FILE_HEADERS CONFIGURE_DEPENDS
+	"${SUZZA_SCENE_SOURCE_DIR}/*.h"
+)
 
 add_custom_command(
 	OUTPUT ${REFLECT_STAMP}
@@ -142,7 +145,7 @@ add_custom_command(
 		${SUZZA_SCENE_SOURCE_DIR}
 		${COMPILE_COMMANDS_JSON_PATH}
 	COMMAND ${CMAKE_COMMAND} -E touch ${REFLECT_STAMP}
-	DEPENDS ${COMPILE_COMMANDS_JSON_PATH} ${REFLECT_GENERATER_EXE}
+	DEPENDS ${SCENE_FILE_HEADERS} ${REFLECT_GENERATER_EXE}
 	COMMENT "Generate reflect file"
 	VERBATIM
 )

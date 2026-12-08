@@ -12,7 +12,7 @@ It uses an Actor + Component architecture and ships a lightweight reflection sys
 | Document | Contents |
 | --- | --- |
 | [Build & run guide](docs/BUILD_en.md) | From a clean machine to a running window, step by step, including Windows 10 / 11 differences and troubleshooting ([中文](docs/BUILD_zh.md)) |
-| [Source reading guide](docs/codeReader_en.docx) | 25-page reading map: a seven-stop route through the code, the core mechanisms, hands-on exercises ([PDF](docs/codeReader_en.pdf) / [中文](docs/codeReader.docx)) |
+| [Source reading guide](docs/codeReader_en.docx) | 21-page reading map: a seven-stop route through the code, the core mechanisms, hands-on exercises ([PDF](docs/codeReader_en.pdf) / [中文](docs/codeReader_zh.docx)) |
 
 ## Features
 - Vulkan rendering backend
