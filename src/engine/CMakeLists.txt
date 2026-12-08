@@ -32,9 +32,11 @@ target_link_libraries("${PROJECT_NAME}"
 
 	PRIVATE
 		Suzza_Application
-		Suzza_Scene_Moudle
-		Suzza_UIRender_Moudle
-		Suzza_Render_Vulkan
+		Suzza_Platform_Moudle						# 窗口平台模块
+		Suzza_Scene_Moudle							# 场景物体模块
+		Suzza_Editor_Moudle							# 编辑器模块
+		Suzza_UISurface_Moudle						# imgui实现模块
+		Suzza_Render_Vulkan							# Vulkan后端模块
 		Suzza_Vulkan_Core
 
 		Image_Loader_Moudle

@@ -11,14 +11,7 @@ class SuzzaApplication;
 namespace suz
 {
 	struct VulkanBackendContext;
-
-	class VulkanResourceManager;
-	class MeshResourceManager;
-	class MaterialResourceManager;
-	class ImageLoaderManager;
-	class ModelLoaderManager;
-	class BindlessSlotsAllocator;
-	class ReflectionSystem;
+	struct EngineServices;
 
 	class IRenderDevice;
 	class Render;
@@ -27,17 +20,10 @@ namespace suz
 	class Engine
 	{
 	public:
-		static Engine& GetEngineInstance();
-		static VulkanResourceManager& GetVulkanResourceManager();
-		static MeshResourceManager& GetMeshResourceManager();
-		static MaterialResourceManager& GetMaterialResourceManager();
-		static ImageLoaderManager& GetImageLoaderManager();
-		static ModelLoaderManager& GetModelLoaderManager();
-		static BindlessSlotsAllocator& GetBindlessSlotsAllocator();
-		static ReflectionSystem& GetReflectionSystem();
+		Engine();
+		~Engine();
 
 	private:
-		Engine() = default;
 		Engine(Engine&&) = delete;
 		Engine(const Engine&) = delete;
 		Engine& operator=(Engine&&) = delete;
@@ -57,21 +43,9 @@ namespace suz
 		VulkanBackendContext CreateVulkanBackendContext();
 		RenderContext CreateRenderContext();
 
-		/* Vulkan资源管理器, 负责管理Vulkan的资源(交换链、管线、缓冲区等)生命周期 */
-		static VulkanResourceManager m_vkResourceManager;
-		/* 模型资源管理器 */
-		static MeshResourceManager m_meshResourceManager;
-		/* 材质资源管理器 */
-		static MaterialResourceManager m_materialResourceManager;
-		/* 图像加载管理器 */
-		static ImageLoaderManager m_imageLoaderManager;
-		/* 模型加载管理器 */
-		static ModelLoaderManager m_modelLoaderManager;
-		/* 图像Bindless插槽管理器 */
-		static BindlessSlotsAllocator m_bindlessSlotsAllocator;
+		/* 引擎服务: 存放引擎的模型、纹理、插槽资源管理器, 反射系统等 */
+		std::unique_ptr<EngineServices> m_engineServices = nullptr;
 
-		/* 反射系统 */
-		static ReflectionSystem m_reflectionSystem;
 		/* 引擎窗口 */
 		std::unique_ptr<MainWindow> m_mainWindow = nullptr;
 		/* 游戏应用 */

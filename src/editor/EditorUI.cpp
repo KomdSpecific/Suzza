@@ -1,11 +1,11 @@
 #include "EditorUI.h"
 
 #ifdef EDITOR
-#include "Engine.h"
 #include "RenderDevice.h"
 #include "SuzzaApplication.h"
 #include "ImGuiUIRender.h"
 #include "ImGuiUIVulkanImpl.h"
+#include "VulkanBackendContext.h"
 #include "Render.h"
 #include "ScenePass.h"
 #include "ReflectionInfo.h"
@@ -19,28 +19,29 @@ namespace suz
 
 	void EditorUI::Init(
 		GLFWwindow* window,
-		const uint32 ApiVersion,
-		const VkInstance& Instance,
-		const VkPhysicalDevice& PhysicalDevice, const VkDevice& Device,
-		uint32 GraphicsFamily, const VkQueue& GraphicsQueue,
-		const VkRenderPass& RenderPass,
-		const VkCommandPool& CommandPool,
+		const VulkanBackendContext& BackendContext,
+		Render* InRender,
 		IRenderDevice* RenderDevice
 	)
 	{
 		UniquePtr<ImGuiUIRender> uiRender = UniquePtr<ImGuiUIRender>(new ImGuiUIRender());
-		uiRender->Init(window, ApiVersion, Instance, PhysicalDevice, Device, GraphicsFamily, GraphicsQueue, RenderPass, CommandPool);
+		uiRender->Init(window,
+			BackendContext.apiVersion,
+			BackendContext.instance,
+			BackendContext.physicalDevice, BackendContext.device,
+			BackendContext.graphicsQueueFamily, BackendContext.graphicsQueue,
+			BackendContext.mainRenderPass,
+			BackendContext.commandPool);
 		m_uiRender = UniquePtr<ImGuiUIRender>(std::move(uiRender));
 
-		Render* render = Engine::GetEngineInstance().GetRender();
 		/* 绑定记录命令缓冲区广播委托 */
-		RecordCommandBufferDelegate& delegate = render->GetScenePass()->GetRecordCommandBufferDelegate();
+		RecordCommandBufferDelegate& delegate = InRender->GetScenePass()->GetRecordCommandBufferDelegate();
 		delegate.Bind([this](const VkCommandBuffer& CommandBuffer)
 			{
 				this->RecordDrawCommandBuffer(CommandBuffer);
 			});
 
-		m_sceneViewport.Init(RenderDevice, render, m_uiRender.get());
+		m_sceneViewport.Init(RenderDevice, InRender, m_uiRender.get());
 	}
 
 	void EditorUI::BeginFrame()

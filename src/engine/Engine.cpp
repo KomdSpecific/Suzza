@@ -1,14 +1,10 @@
 #include "Engine.h"
+#include "EngineService.h"
 #include "file/Filesystem.h"
-#include "VulkanResourceManager.h"
-#include "ModelResourceManager.h"
 #include "Render.h"
-#include "ImageLoaderManager.h"
-#include "ModelLoaderManager.h"
 #include "macros/VkMacro.h"
 #include "SuzzaApplication.h"
-#include "editor/EditorUI.h"
-#include "ReflectionInfo.h"
+#include "EditorUI.h"
 #include "VulkanRenderDevice.h"
 
 #include "debug/SuzzaLog.h"
@@ -19,87 +15,39 @@ namespace suz
 {
 	IUIVulkanImpl* CreateUIVulkanImpl();
 
-	/* Vulkan资源管理器分配内存 */
-	VulkanResourceManager Engine::m_vkResourceManager;
-	/* 模型资源管理器分配内存 */
-	MeshResourceManager Engine::m_meshResourceManager;
-	/* 材质资源管理器分配内存 */
-	MaterialResourceManager Engine::m_materialResourceManager;
-	/* 图像加载管理器分配内存 */
-	ImageLoaderManager Engine::m_imageLoaderManager;
-	/* 模型加载管理器分配内存 */
-	ModelLoaderManager Engine::m_modelLoaderManager;
-	/* 图像Bindless插槽管理器分配内存 */
-	BindlessSlotsAllocator Engine::m_bindlessSlotsAllocator;
-	/* 反射系统分配内存 */
-	ReflectionSystem Engine::m_reflectionSystem;
-
-	Engine& Engine::GetEngineInstance()
+	Engine::Engine()
+		: m_engineServices(UniquePtr<EngineServices>(new EngineServices()))
 	{
-		static Engine instance;
-		return instance;
 	}
 
-	VulkanResourceManager& Engine::GetVulkanResourceManager()
+	Engine::~Engine()
 	{
-		return m_vkResourceManager;
-	}
-
-	MeshResourceManager& Engine::GetMeshResourceManager()
-	{
-		return m_meshResourceManager;
-	}
-
-	MaterialResourceManager& Engine::GetMaterialResourceManager()
-	{
-		return m_materialResourceManager;
-	}
-
-	ImageLoaderManager& Engine::GetImageLoaderManager()
-	{
-		return m_imageLoaderManager;
-	}
-
-	ModelLoaderManager& Engine::GetModelLoaderManager()
-	{
-		return m_modelLoaderManager;
-	}
-
-	BindlessSlotsAllocator& Engine::GetBindlessSlotsAllocator()
-	{
-		return m_bindlessSlotsAllocator;
-	}
-
-	ReflectionSystem& Engine::GetReflectionSystem()
-	{
-		return m_reflectionSystem;
 	}
 
 	bool Engine::Init()
 	{
 		/* 注册全部反射类的元数据 */
-		ReflectionSystem::RegisterAllReflectionClass(m_reflectionSystem);
+		ReflectionSystem::RegisterAllReflectionClass(m_engineServices->reflectionSystem);
 		/* 图像加载管理器创建调度器 */
-		m_imageLoaderManager.CreateImageDispatcher();
+		m_engineServices->imageLoaderManager.CreateImageDispatcher();
 		/* 模型加载管理器创建调度器 */
-		m_modelLoaderManager.CreateModelLoaderDispatcher();
+		m_engineServices->modelLoaderManager.CreateModelLoaderDispatcher();
 
 		/* 创建主窗口 */
 		m_mainWindow = std::make_unique<MainWindow>(WIDTH, HEIGHT, "Suzza Engine");
+		m_mainWindow->InitWindow();
 
 		/* Vulkan初始化 */
-		if (!m_vkResourceManager.InitVulkan(m_mainWindow->GetMainWindow()))
+		if (!m_engineServices->vulkanResourceManager.InitVulkan(m_mainWindow->GetMainWindow()))
 		{
 			SUZZA_LOG_ERROR("Vulkan资源初始化失败!");
 			return false;
 		}
 
-		/* 显式处理窗口大小调整, 某些情况导致窗口大小更改但交换链没有重建导致无法渲染整个窗口 */
-		m_mainWindow->BindOnFrameBufferResizeCallback();
 		/* 绑定窗口大小更改导致交换链重建委托 */
 		m_mainWindow->GetWindowSizeChangedDelegate().Bind([this](int Width, int Height)
 			{
-				if (SwapChain* swapChain = this->m_vkResourceManager.GetSwapChain())
+				if (SwapChain* swapChain = this->m_engineServices->vulkanResourceManager.GetSwapChain())
 				{
 					swapChain->EnableBufferResized();
 				}
@@ -113,12 +61,13 @@ namespace suz
 		m_renderContext = CreateRenderContext();
 
 		/* 初始化网格和材质加载器 */
-		m_meshResourceManager.Init(m_renderContext);
-		m_materialResourceManager.Init(m_renderContext);
+		m_engineServices->meshResourceManager.Init(m_renderContext);
+		m_engineServices->materialResourceManager.Init(m_renderContext);
 
 		/* 渲染设备初始化 */
 		UniquePtr<VulkanRenderDevice> vulkanRenderDevice = UniquePtr<VulkanRenderDevice>(new VulkanRenderDevice());
-		if (!vulkanRenderDevice->Init(CreateVulkanBackendContext()))
+		VulkanBackendContext backendContext = CreateVulkanBackendContext();
+		if (!vulkanRenderDevice->Init(backendContext))
 		{
 			SUZZA_LOG_ERROR("渲染设备初始化失败!");
 			return false;
@@ -135,14 +84,8 @@ namespace suz
 		m_renderDevice->SetUIVulkanImpl(m_editorUI->GetUIVulkanImpl());
 		m_editorUI->Init(
 			m_mainWindow->GetMainWindow(),
-			m_vkResourceManager.API_VERSION,
-			m_vkResourceManager.GetVulkanInstance()->GetVulkanInstance(),
-			m_vkResourceManager.GetPhysicalDevice()->GetPhysicalDevice(),
-			m_vkResourceManager.GetDevice()->GetDevice(),
-			m_vkResourceManager.GetDevice()->GetGraphicsFamily(),
-			m_vkResourceManager.GetDevice()->GetGraphicsQueue(),
-			m_vkResourceManager.GetRenderPasses().GetResource("DefaultRenderPass")->GetRenderPass(),
-			m_vkResourceManager.GetCommandContext()->GetCommandPool(),
+			backendContext,
+			m_render.get(),
 			m_renderDevice.get()
 		);
 #else
@@ -157,7 +100,7 @@ namespace suz
 	void Engine::Run()
 	{
 		m_lastTime = std::chrono::high_resolution_clock::now();
-		InputManager& inputManager = Engine::GetEngineInstance().GetMainWindow()->GetInputManager();
+		InputManager& inputManager = m_mainWindow->GetInputManager();
 
 		m_suzzaApplication->BeginPlay();
 
@@ -189,7 +132,7 @@ namespace suz
 		}
 
 		/* 等待逻辑设备完成收尾操作 */
-		vkDeviceWaitIdle(m_vkResourceManager.GetDevice()->GetDevice());
+		vkDeviceWaitIdle(m_engineServices->vulkanResourceManager.GetDevice()->GetDevice());
 	}
 
 	void Engine::Destroy()
@@ -212,16 +155,16 @@ namespace suz
 
 		m_renderContext = {};
 
-		/* 模型资源管理器统一销毁 */
-		m_meshResourceManager.Destroy();
+		/* 网格资源管理器统一销毁 */
+		m_engineServices->meshResourceManager.Destroy();
 		/* 材质资源管理器统一销毁 */
-		m_materialResourceManager.Destroy();
+		m_engineServices->materialResourceManager.Destroy();
 		/* 图像Bindless插槽统一释放 */
-		m_bindlessSlotsAllocator.Destroy();
+		m_engineServices->bindlessSlotsAllocator.Destroy();
 		/* 销毁离屏渲染设备 */
 		m_renderDevice.reset();
 		/* 调用Vulkan资源管理器统一销毁 */
-		m_vkResourceManager.Destroy();
+		m_engineServices->vulkanResourceManager.Destroy();
 
 		m_mainWindow->Destroy();
 	}
@@ -229,34 +172,34 @@ namespace suz
 	VulkanBackendContext Engine::CreateVulkanBackendContext()
 	{
 		VulkanBackendContext context{};
-		context.instance = m_vkResourceManager.GetVulkanInstance()->GetVulkanInstance();
+		context.instance = m_engineServices->vulkanResourceManager.GetVulkanInstance()->GetVulkanInstance();
 
 		/* 设备初始化 */
-		const DeviceContext& device = m_vkResourceManager.GetDeviceContext();
+		const DeviceContext& device = m_engineServices->vulkanResourceManager.GetDeviceContext();
 		context.physicalDevice = device.physicalDevice;
 		context.device = device.device;
 		context.graphicsQueue = device.graphicsQueue;
 		context.graphicsQueueFamily = device.graphicsFamilyIndex;
 
-		context.commandPool = m_vkResourceManager.GetCommandContext()->GetCommandPool();
+		context.commandPool = m_engineServices->vulkanResourceManager.GetCommandContext()->GetCommandPool();
 
-		context.apiVersion = m_vkResourceManager.API_VERSION;
+		context.apiVersion = m_engineServices->vulkanResourceManager.API_VERSION;
 		context.imageCount = MAX_FRAMES_IN_FLIGHT;
 		context.frameCount = MAX_FRAMES_IN_FLIGHT;
 
 		/* 交换链信息初始化 */
-		SwapChain* swapChain = m_vkResourceManager.GetSwapChain();
+		SwapChain* swapChain = m_engineServices->vulkanResourceManager.GetSwapChain();
 		context.swapchain = swapChain->GetSwapChain();
 		context.swapChainExtent = swapChain->GetSwapChainExtent();
 		context.swapChainFormat = swapChain->GetSwapChainFormat();
 		context.depthFormat = swapChain->GetDepthImageFormat();
 
 		/* 设置主渲染通道 */
-		context.mainRenderPass = m_vkResourceManager.GetRenderPass("DefaultRenderPass")->GetRenderPass();
-		context.sampler = m_vkResourceManager.GetTextureSampler()->GetTextureSampler();
+		context.mainRenderPass = m_engineServices->vulkanResourceManager.GetRenderPass("DefaultRenderPass")->GetRenderPass();
+		context.sampler = m_engineServices->vulkanResourceManager.GetTextureSampler()->GetTextureSampler();
 
 		/* 设置场景视口通道 */
-		context.sceneViewportRenderPass = m_vkResourceManager.GetRenderPass("SceneViewportRenderPass")->GetRenderPass();
+		context.sceneViewportRenderPass = m_engineServices->vulkanResourceManager.GetRenderPass("SceneViewportRenderPass")->GetRenderPass();
 
 		return context;
 	}
@@ -265,12 +208,12 @@ namespace suz
 	{
 		RenderContext context{};
 		context.renderDevice = nullptr;
-		context.vulkanResourceManager = &m_vkResourceManager;
-		context.meshResourceManager = &m_meshResourceManager;
-		context.materialResourceManager = &m_materialResourceManager;
-		context.bindlessSlotsAllocator = &m_bindlessSlotsAllocator;
-		context.imageLoaderManager = &m_imageLoaderManager;
-		context.modelLoaderManager = &m_modelLoaderManager;
+		context.vulkanResourceManager = &m_engineServices->vulkanResourceManager;
+		context.meshResourceManager = &m_engineServices->meshResourceManager;
+		context.materialResourceManager = &m_engineServices->materialResourceManager;
+		context.bindlessSlotsAllocator = &m_engineServices->bindlessSlotsAllocator;
+		context.imageLoaderManager = &m_engineServices->imageLoaderManager;
+		context.modelLoaderManager = &m_engineServices->modelLoaderManager;
 
 		return context;
 	}

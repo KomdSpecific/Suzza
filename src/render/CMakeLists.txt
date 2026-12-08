@@ -72,10 +72,20 @@ target_include_directories(Suzza_Render_Vulkan PUBLIC
 	"${CMAKE_CURRENT_SOURCE_DIR}/vulkan/core"
 )
 
-target_link_libraries(Suzza_Render_Vulkan PUBLIC
-	Vulkan::Vulkan
-
-	Suzza_Render_Rhi
-	Suzza_Vulkan_Core
-	Suzza_UIRender_Rhi
-)
+if(PRODUCTION_BUILD)
+	target_link_libraries(Suzza_Render_Vulkan PUBLIC
+		Vulkan::Vulkan
+	
+		Suzza_Render_Rhi
+		Suzza_Vulkan_Core
+		Suzza_UISurface_Stub
+	)
+else()
+	target_link_libraries(Suzza_Render_Vulkan PUBLIC
+		Vulkan::Vulkan
+	
+		Suzza_Render_Rhi
+		Suzza_Vulkan_Core
+		Suzza_UISurface_Moudle
+	)
+endif()

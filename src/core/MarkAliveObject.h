@@ -6,15 +6,11 @@
 
 namespace suz
 {
-	class BaseObject
+	class MarkAliveObject
 	{
 	public:
-		BaseObject() : m_isAlive(std::make_shared<bool>(true)) {}
-		virtual ~BaseObject() = default;
-
-		/* 禁止拷贝 */
-		BaseObject(const BaseObject&) = delete;
-		BaseObject& operator=(const BaseObject&) = delete;
+		MarkAliveObject() : m_isAlive(std::make_shared<bool>(true)) {}
+		virtual ~MarkAliveObject() = default;
 
 		virtual void Destroy() = 0;
 

@@ -61,9 +61,11 @@ add_subdirectory(shared)
 
 add_subdirectory(src/core)
 add_subdirectory(src/engine)
+add_subdirectory(src/platform)
 add_subdirectory(src/reflection)
 add_subdirectory(src/surface)
 add_subdirectory(src/render)
+add_subdirectory(src/editor)
 add_subdirectory(src/scene)
 
 add_subdirectory(thirdparty/cgltf)
@@ -247,10 +249,12 @@ elseif(APPLE OR UNIX)	# MacOS / Linux
 
 endif()
 
+# ----------------------- 设置主cmake项目依赖 -----------------------
 target_link_libraries("${CMAKE_PROJECT_NAME}" PRIVATE
 	Suzza_Options
 	Suzza_Engine_Moudle
-	Suzza_UIRender_Moudle
+	Suzza_Platform_Moudle
+	Suzza_UISurface_Moudle
 	Suzza_Scene_Moudle
 )
 

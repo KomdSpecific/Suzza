@@ -14,8 +14,10 @@ class SuzzaApplication;
 namespace suz
 {
 	struct FieldInfo;
+	struct VulkanBackendContext;
 
 	class Actor;
+	class Render;
 	class IRenderDevice;
 	class SceneViewport;
 	
@@ -26,12 +28,8 @@ namespace suz
 
 		void Init(
 			GLFWwindow* window,
-			const uint32 ApiVersion,
-			const VkInstance& Instance,
-			const VkPhysicalDevice& PhysicalDevice, const VkDevice& Device,
-			uint32 GraphicsFamily, const VkQueue& GraphicsQueue,
-			const VkRenderPass& RenderPass,
-			const VkCommandPool& CommandPool,
+			const VulkanBackendContext& BackendContext,
+			Render* InRender,
 			IRenderDevice* RenderDevice
 		);
 

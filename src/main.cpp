@@ -1,4 +1,4 @@
-#include "engine/Engine.h"
+#include "Engine.h"
 #include "SuzzaApplication.h"
 
 #include "debug/SuzzaLog.h"
@@ -19,13 +19,13 @@ int main()
 	SetWindowsConsoleCoding();
 
 	SuzzaApplication* suzApp = new SuzzaApplication();
-	suz::Engine& engine = suz::Engine::GetEngineInstance();
+	suz::Engine engine;
 	engine.WIDTH = 1600;
 	engine.HEIGHT = 1200;
 
 	engine.SetApplication(suzApp);
 
-	int32_t exitCode = EXIT_SUCCESS;
+	suz::int32 exitCode = EXIT_SUCCESS;
 
 	if (!engine.Init())
 	{

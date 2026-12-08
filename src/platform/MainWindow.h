@@ -1,6 +1,6 @@
 #pragma once
 
-#include "BaseObject.h"
+#include "MarkAliveObject.h"
 #include "InputManager.h"
 #include "MultipleDelegateDeclareMacro.h"
 
@@ -13,29 +13,23 @@ DECLARE_MULTIPLE_DELEGATE_TWO_PARAMS(WindowSizeChangedDelegate, int, int)
 
 namespace suz
 {
-	class MainWindow : public BaseObject
+	class MainWindow : public MarkAliveObject
 	{
 	public:
 		MainWindow(int Width, int Height, const std::string& WindowName);
 		~MainWindow();
 
+		void InitWindow();
+
 		virtual void Destroy() override;
 
 		bool WindowShouldClose() { return glfwWindowShouldClose(m_window); }
 
-		bool CreateWindowSurface(const VkInstance& instance, VkSurfaceKHR* surface);
-
-		/* 获取当前窗口的分辨率 */
-		inline VkExtent2D GetWindowExtent() { return { static_cast<uint32_t>(m_width),static_cast<uint32_t>(m_height) }; }
 		void ResetWindowExtent();
-
-		void BindOnFrameBufferResizeCallback();
 
 		static void OnFrameBufferResized(GLFWwindow* Window, int Width, int Height);
 
 	private:
-		void InitWindow();
-
 		int m_width = 0;
 		int m_height = 0;
 		std::string m_windowName = {};
