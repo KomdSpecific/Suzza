@@ -5,6 +5,7 @@
 
 #ifdef EDITOR
 #include <imgui.h>
+#include <imgui_internal.h>
 
 namespace suz
 {
@@ -86,12 +87,57 @@ namespace suz
 		return ImGui::DragFloat3(Label, Vector, Speed);
 	}
 
-#pragma region SCENE_VIEWPORT_RENDER
-	void ImGuiUIRender::DockSpace()
+	void ImGuiUIRender::GetMouseDelta(float* OutDeltaX, float* OutDeltaY)
 	{
-		ImGui::DockSpaceOverViewport(0, ImGui::GetMainViewport());
+		if (!OutDeltaX || !OutDeltaY) return;
+
+		ImVec2 delta = ImGui::GetIO().MouseDelta;
+		*OutDeltaX = delta.x;
+		*OutDeltaY = delta.y;
 	}
 
+	bool ImGuiUIRender::IsMouseDragging(int Button)
+	{
+		return ImGui::IsMouseDragging(Button, 0.0f);
+	}
+
+	float ImGuiUIRender::GetMouseWheel()
+	{
+		return ImGui::GetIO().MouseWheel;
+	}
+
+#pragma region DOCKSPACE
+	uint32 ImGuiUIRender::GetMainViewportDockSpaceId()
+	{
+		return ImGui::DockSpaceOverViewport(0, ImGui::GetMainViewport());
+	}
+
+	void ImGuiUIRender::RecreateDockSpace(uint32 DockSpaceId)
+	{
+		/* 清理旧布局并重新创建根节点, 并占满当前窗口 */
+		ImGui::DockBuilderRemoveNode(DockSpaceId);
+		ImGui::DockBuilderAddNode(DockSpaceId, ImGuiDockNodeFlags_DockSpace);
+		ImGui::DockBuilderSetNodeSize(DockSpaceId, ImGui::GetWindowViewport()->Size);
+	}
+
+	uint32 ImGuiUIRender::DockBuilderSplitNode(uint32 NodeId, UIDirFlags SplitDirFlags, float BorderDistance, uint32* OutIdDir, uint32* OppositeDir)
+	{
+		return ImGui::DockBuilderSplitNode(NodeId, ConvertRhiToImGuiDir(SplitDirFlags), BorderDistance, OutIdDir, OppositeDir);
+	}
+
+	void ImGuiUIRender::DockBuilderDockWindow(const char* WindowName, uint32 NodeId)
+	{
+		ImGui::DockBuilderDockWindow(WindowName, NodeId);
+	}
+
+	void ImGuiUIRender::DockBuilderFinish(uint32 DockSpaceId)
+	{
+		ImGui::DockBuilderFinish(DockSpaceId);
+	}
+
+#pragma endregion
+
+#pragma region SCENE_VIEWPORT_RENDER
 	void ImGuiUIRender::Image(const uint64 TextureId, const float Width, const float Height)
 	{
 		ImGui::Image(static_cast<ImTextureID>(TextureId), ImVec2(Width, Height));
@@ -117,5 +163,25 @@ namespace suz
 	}
 
 #pragma endregion
+
+	const Array<RhiUIDirMapping, static_cast<usize>(UIDirFlags::UIDIRFLAGS_COUNT)> ImGuiUIRender::m_UIToImGuiDirFlagsMapping =
+	{ {
+		{suz::UIDirFlags::UIDIRFLAGS_NONE, ImGuiDir_None},
+		{suz::UIDirFlags::UIDIRFLAGS_LEFT, ImGuiDir_Left},
+		{suz::UIDirFlags::UIDIRFLAGS_RIGHT, ImGuiDir_Right},
+		{suz::UIDirFlags::UIDIRFLAGS_UP, ImGuiDir_Up},
+		{suz::UIDirFlags::UIDIRFLAGS_DOWN, ImGuiDir_Down}
+	} };
+
+	ImGuiDir ImGuiUIRender::ConvertRhiToImGuiDir(UIDirFlags RhiFlags)
+	{
+		for (const RhiUIDirMapping& entry : m_UIToImGuiDirFlagsMapping)
+		{
+			if (entry.rhiUIDirFlags == RhiFlags)
+				return entry.imguiDirFlags;
+		}
+
+		return ImGuiDir_None;
+	}
 }
 #endif

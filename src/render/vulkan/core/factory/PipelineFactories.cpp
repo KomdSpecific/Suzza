@@ -32,20 +32,16 @@ namespace suz
 			return spec;
 		}
 
-		PipelineSpec CreateDefaultGraphicsPipelineSpec(VulkanResourceManager& Manager, const String& VertexFilePath, const String& FragmentFilePath, const String& RenderPassName)
+		PipelineSpec CreateDefaultGraphicsPipelineSpec(const DeviceContext& Context, const String& VertexFilePath, const String& FragmentFilePath, const VkPipelineLayout& Layout, const VkRenderPass& RenderPass)
 		{
-			const DeviceContext& deviceContext = Manager.GetDeviceContext();
-			const VkRenderPass& renderPass = Manager.GetRenderPasses().GetResource(RenderPassName)->GetRenderPass();
-			const VkPipelineLayout& layout = Manager.GetPipelineLayout("DefaultScenePipelineLayout")->GetPipelineLayout();
-
-			PipelineSpec spec(deviceContext, renderPass, layout);
+			PipelineSpec spec(Context, RenderPass, Layout);
 
 			Vector<char> vertexShader = FileSystem::ReadFile(VertexFilePath);
 			Vector<char> fragmentShader = FileSystem::ReadFile(FragmentFilePath);
 
 			/* 创建着色器模块 */
-			Pipeline::CreateShaderMoudle(deviceContext.device, vertexShader, &spec.vertShaderMoudle);
-			Pipeline::CreateShaderMoudle(deviceContext.device, fragmentShader, &spec.fragShaderMoudle);
+			Pipeline::CreateShaderMoudle(Context.device, vertexShader, &spec.vertShaderMoudle);
+			Pipeline::CreateShaderMoudle(Context.device, fragmentShader, &spec.fragShaderMoudle);
 
 			spec.shaderStages.resize(2);
 			/* 创建管线顶点着色器阶段信息 */
@@ -76,20 +72,16 @@ namespace suz
 			return spec;
 		}
 
-		PipelineSpec CreateDefaultGridPipelineSpec(VulkanResourceManager& Manager, const String& VertexFilePath, const String& FragmentFilePath, const String& RenderPassName)
+		PipelineSpec CreateDefaultGridPipelineSpec(const DeviceContext& Context, const String& VertexFilePath, const String& FragmentFilePath, const VkPipelineLayout& Layout, const VkRenderPass& RenderPass)
 		{
-			const DeviceContext& deviceContext = Manager.GetDeviceContext();
-			const VkRenderPass& renderPass = Manager.GetRenderPasses().GetResource(RenderPassName)->GetRenderPass();
-			const VkPipelineLayout& layout = Manager.GetPipelineLayout("DefaultScenePipelineLayout")->GetPipelineLayout();
-
-			PipelineSpec spec(deviceContext, renderPass, layout);
+			PipelineSpec spec(Context, RenderPass, Layout);
 
 			Vector<char> vertexShader = FileSystem::ReadFile(VertexFilePath);
 			Vector<char> fragmentShader = FileSystem::ReadFile(FragmentFilePath);
 
 			/* 创建着色器模块 */
-			Pipeline::CreateShaderMoudle(deviceContext.device, vertexShader, &spec.vertShaderMoudle);
-			Pipeline::CreateShaderMoudle(deviceContext.device, fragmentShader, &spec.fragShaderMoudle);
+			Pipeline::CreateShaderMoudle(Context.device, vertexShader, &spec.vertShaderMoudle);
+			Pipeline::CreateShaderMoudle(Context.device, fragmentShader, &spec.fragShaderMoudle);
 
 			spec.shaderStages.resize(2);
 			/* 创建管线顶点着色器阶段信息 */
@@ -123,9 +115,9 @@ namespace suz
 
 			/* 全屏三角形, 不做剔除 (绕序由自己决定) */
 			spec.pipelineConfigInfo.rasterizationInfo.cullMode = VK_CULL_MODE_NONE;
-			
+
 			/* 深度: 测试开, 写入关. 网格是"无限远"的东西,
-			不写深度可以避免后续任何东西被网格挡住 */
+			*  不写深度可以避免后续任何东西被网格挡住 */
 			spec.pipelineConfigInfo.depthStencilInfo.depthTestEnable = VK_TRUE;
 			spec.pipelineConfigInfo.depthStencilInfo.depthWriteEnable = VK_FALSE;
 			spec.pipelineConfigInfo.depthStencilInfo.depthCompareOp = VK_COMPARE_OP_LESS_OR_EQUAL;

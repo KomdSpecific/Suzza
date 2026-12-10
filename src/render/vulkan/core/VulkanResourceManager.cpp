@@ -57,6 +57,16 @@ namespace suz
 		m_deviceContext.presentFamilyIndex = m_device->GetPresentFamily();
 
 
+		/* ==============渲染通道/管线缓存初始化============== */
+		{
+			m_renderPassCache = UniquePtr<RenderPassCache>(new RenderPassCache());
+			m_renderPassCache->Init(m_deviceContext);
+
+			m_pipelineCaches = UniquePtr<PipelineCache>(new PipelineCache());
+			m_pipelineCaches->Init(m_deviceContext);
+		}
+
+
 		/* =================创建命令池上下文================ */
 		{
 			m_commandContext = std::make_unique<CommandContext>(m_deviceContext);
@@ -65,16 +75,16 @@ namespace suz
 
 
 		SwapChainSpec swapChainSpec = suz_swapchain::CreateDefaultSwapChain(*this, Window);
+		m_swapChainFormat = swapChainSpec.surfaceFormat.format;
+		m_depthFormat = VulkanFunctionLibrary::FindDepthFormat(m_deviceContext.physicalDevice);
 
 		/* ===================渲染通道创建================== */
 		{
-			RenderPassSpec renderPassSpec = suz_renderpass::CreateDefaultRenderPassSpec(m_deviceContext,
-				swapChainSpec.surfaceFormat.format, VulkanFunctionLibrary::FindDepthFormat(m_deviceContext.physicalDevice));
-			m_renderPasses.CreateResource<RenderPassSpec>("DefaultRenderPass", renderPassSpec);
-
-			RenderPassSpec sceneViewportSpec = suz_renderpass::CreateSceneViewportRenderPassSpec(m_deviceContext,
-				swapChainSpec.surfaceFormat.format, VulkanFunctionLibrary::FindDepthFormat(m_deviceContext.physicalDevice));
-			m_renderPasses.CreateResource<RenderPassSpec>("SceneViewportRenderPass", sceneViewportSpec);
+			if (!GetDefaultRenderPass() || !GetSceneViewportRenderPass())
+			{
+				SUZZA_LOG_ERROR("Vulkan资源: 默认渲染通道创建失败!");
+				return false;
+			}
 		}
 
 		/* ===================创建交换链=================== */
@@ -83,7 +93,7 @@ namespace suz
 				*this,
 				Window,
 				m_commandContext.get(),
-				m_renderPasses.GetResource("DefaultRenderPass")->GetRenderPass());
+				GetDefaultRenderPass()->GetRenderPass());
 			m_swapChain->InitSwapChain(swapChainSpec);
 		}
 
@@ -98,44 +108,16 @@ namespace suz
 			m_descriptorLayouts.CreateResource<DescriptorSetLayoutSpec>("BindlessDesc", bindlessLayoutSpec);
 		}
 
-		/* ==================1. 主渲染管线创建================== */
+		/* =====管线资源创建 (包含管线布局, 主渲染管线、网格管线、场景视图管线)===== */
 		{
 			PipelineLayoutSpec layoutSpec = suz_pipeline::CreateDefaultPipelineLayoutSpec(*this);
 			m_pipelineLayouts.CreateResource<PipelineLayoutSpec>("DefaultScenePipelineLayout", layoutSpec);
 
-			PipelineSpec pipelineSpec = suz_pipeline::CreateDefaultGraphicsPipelineSpec(
-				*this,
-				std::filesystem::path(FileSystem::GetShadersFolder() / "simple_vertexshader.vert.spv").string(),
-				std::filesystem::path(FileSystem::GetShadersFolder() / "simple_fragmentshader.frag.spv").string(),
-				"DefaultRenderPass");
-			m_pipelines.CreateResource<PipelineSpec>("DefaultPipeline", pipelineSpec);
-		}
-
-		/* =================2. 网格专属管线创建================= */
-		{
-			PipelineSpec pipelineSpec = suz_pipeline::CreateDefaultGridPipelineSpec(
-				*this,
-				std::filesystem::path(FileSystem::GetShadersFolder() / "grid_vertexshader.vert.spv").string(),
-				std::filesystem::path(FileSystem::GetShadersFolder() / "grid_fragmentshader.frag.spv").string(),
-				"DefaultRenderPass");
-			m_pipelines.CreateResource<PipelineSpec>("GridPipeline", pipelineSpec);
-		}
-
-		/* =================3. 场景视图管线创建================= */
-		{
-			PipelineSpec pipelineSpec = suz_pipeline::CreateDefaultGraphicsPipelineSpec(
-				*this,
-				std::filesystem::path(FileSystem::GetShadersFolder() / "simple_vertexshader.vert.spv").string(),
-				std::filesystem::path(FileSystem::GetShadersFolder() / "simple_fragmentshader.frag.spv").string(),
-				"SceneViewportRenderPass");
-			m_pipelines.CreateResource<PipelineSpec>("SceneViewportPipeline", pipelineSpec);
-
-			PipelineSpec pipelineGridSpec = suz_pipeline::CreateDefaultGridPipelineSpec(
-				*this,
-				std::filesystem::path(FileSystem::GetShadersFolder() / "grid_vertexshader.vert.spv").string(),
-				std::filesystem::path(FileSystem::GetShadersFolder() / "grid_fragmentshader.frag.spv").string(),
-				"SceneViewportRenderPass");
-			m_pipelines.CreateResource<PipelineSpec>("SceneViewportGridPipeline", pipelineGridSpec);
+			if (!GetDefaultPipeline() || !GetGridPipeline() || !GetSceneViewportPipeline() || !GetSceneViewportGridPipeline())
+			{
+				SUZZA_LOG_ERROR("Vulkan资源: 管线创建失败!");
+				return false;
+			}
 		}
 
 		/* ==================创建缓冲上下文===================*/
@@ -170,15 +152,79 @@ namespace suz
 		m_syncObject->Destroy();
 		m_descriptor->Destroy();
 		m_bufferContext->Destroy();
-		m_pipelines.Destroy();
+		m_pipelineCaches->Destroy();
 		m_pipelineLayouts.Destroy();
 		m_descriptorLayouts.Destroy();
 		m_swapChain->Destroy();
-		m_renderPasses.Destroy();
+		m_renderPassCache->Destroy();
 		m_commandContext->Destroy();
 		m_device->Destroy();
 		m_vulkanInstance->Destroy();
 
 		*m_isAlive = false;
+	}
+
+	RenderPass* VulkanResourceManager::GetDefaultRenderPass()
+	{
+		RenderPassKey key{};
+		key.colorFormat = m_swapChainFormat;
+		key.depthFormat = m_depthFormat;
+		key.samples = VK_SAMPLE_COUNT_1_BIT;
+		key.bSampledColor = false;
+		return m_renderPassCache->GetOrCreate(key);
+	}
+
+	RenderPass* VulkanResourceManager::GetSceneViewportRenderPass()
+	{
+		RenderPassKey key{};
+		key.colorFormat = m_swapChainFormat;
+		key.depthFormat = m_depthFormat;
+		key.samples = VK_SAMPLE_COUNT_1_BIT;
+		key.bSampledColor = true;
+		return m_renderPassCache->GetOrCreate(key);
+	}
+
+	Pipeline* VulkanResourceManager::GetDefaultPipeline()
+	{
+		PipelineKey key{};
+		key.renderPass = GetDefaultRenderPass()->GetRenderPass();
+		key.pipelineLayout = GetPipelineLayout("DefaultScenePipelineLayout")->GetPipelineLayout();
+		key.vertexShaderPath = std::filesystem::path(FileSystem::GetShadersFolder() / "simple_vertexshader.vert.spv").string();
+		key.fragmentShaderPath = std::filesystem::path(FileSystem::GetShadersFolder() / "simple_fragmentshader.frag.spv").string();
+		key.bGrid = false;
+		return m_pipelineCaches->GetOrCreate(key);
+	}
+
+	Pipeline* VulkanResourceManager::GetGridPipeline()
+	{
+		PipelineKey key{};
+		key.renderPass = GetDefaultRenderPass()->GetRenderPass();
+		key.pipelineLayout = GetPipelineLayout("DefaultScenePipelineLayout")->GetPipelineLayout();
+		key.vertexShaderPath = std::filesystem::path(FileSystem::GetShadersFolder() / "grid_vertexshader.vert.spv").string();
+		key.fragmentShaderPath = std::filesystem::path(FileSystem::GetShadersFolder() / "grid_fragmentshader.frag.spv").string();
+		key.bGrid = true;
+		return m_pipelineCaches->GetOrCreate(key);
+	}
+
+	Pipeline* VulkanResourceManager::GetSceneViewportPipeline()
+	{
+		PipelineKey key{};
+		key.renderPass = GetSceneViewportRenderPass()->GetRenderPass();
+		key.pipelineLayout = GetPipelineLayout("DefaultScenePipelineLayout")->GetPipelineLayout();
+		key.vertexShaderPath = std::filesystem::path(FileSystem::GetShadersFolder() / "simple_vertexshader.vert.spv").string();
+		key.fragmentShaderPath = std::filesystem::path(FileSystem::GetShadersFolder() / "simple_fragmentshader.frag.spv").string();
+		key.bGrid = false;
+		return m_pipelineCaches->GetOrCreate(key);
+	}
+
+	Pipeline* VulkanResourceManager::GetSceneViewportGridPipeline()
+	{
+		PipelineKey key{};
+		key.renderPass = GetSceneViewportRenderPass()->GetRenderPass();
+		key.pipelineLayout = GetPipelineLayout("DefaultScenePipelineLayout")->GetPipelineLayout();
+		key.vertexShaderPath = std::filesystem::path(FileSystem::GetShadersFolder() / "grid_vertexshader.vert.spv").string();
+		key.fragmentShaderPath = std::filesystem::path(FileSystem::GetShadersFolder() / "grid_fragmentshader.frag.spv").string();
+		key.bGrid = true;
+		return m_pipelineCaches->GetOrCreate(key);
 	}
 }

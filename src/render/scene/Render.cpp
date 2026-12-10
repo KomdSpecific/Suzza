@@ -22,18 +22,18 @@ namespace suz
 		SyncObject* syncObject = vkManager.GetSyncObject();
 
 		m_swapChain = vkManager.GetSwapChain();
-		m_renderPass = vkManager.GetRenderPasses().GetResource("DefaultRenderPass");
+		m_renderPass = vkManager.GetDefaultRenderPass();
 
 		m_commandContext = vkManager.GetCommandContext();
 		m_bufferContext = vkManager.GetBufferContext();
 		m_descriptor = vkManager.GetDescriptor();
 
 		m_defaultPipelineLayout = vkManager.GetPipelineLayout("DefaultScenePipelineLayout");
-		m_defaultPipeline = vkManager.GetPipelines().GetResource("DefaultPipeline");
-		m_gridPipeline = vkManager.GetPipelines().GetResource("GridPipeline");
+		m_defaultPipeline = vkManager.GetDefaultPipeline();
+		m_gridPipeline = vkManager.GetGridPipeline();
 
-		m_sceneViewportPipeline = vkManager.GetPipeline("SceneViewportPipeline");
-		m_sceneViewportGridPipeline = vkManager.GetPipeline("SceneViewportGridPipeline");
+		m_sceneViewportPipeline = vkManager.GetSceneViewportPipeline();
+		m_sceneViewportGridPipeline = vkManager.GetSceneViewportGridPipeline();
 		if (!m_sceneViewportPipeline || !m_sceneViewportGridPipeline)
 		{
 			SUZZA_LOG_ERROR("SceneViewport 管线创建失败, 将退回默认渲染!");

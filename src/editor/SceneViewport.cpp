@@ -15,6 +15,8 @@ namespace suz
 		m_render = InRender;
 		m_uiRender = UIRender;
 
+		m_editorCamera.Init(InRender);
+
 		RhiExtent2D swapChainExtent = RenderDevice->GetSwapChainExtent();
 
 		/* 只报尺寸, RT 由 Render 自己创建/重建 */
@@ -23,7 +25,7 @@ namespace suz
 		return true;
 	}
 
-	void SceneViewport::Draw()
+	void SceneViewport::Draw(float DeltaTime)
 	{
 		if (!m_render || !m_renderDevice || !m_uiRender)
 		{
@@ -31,7 +33,13 @@ namespace suz
 			return;
 		}
 
-		m_uiRender->BeginWindow("Scene Viewport");
+		if (!m_uiRender->BeginWindow(m_sceneViewportName.c_str()))
+		{
+			m_uiRender->EndWindow();
+			return;
+		}
+
+		UpdateViewportInput(DeltaTime);
 
 		float availWidth = 0.0f, availHeight = 0.0f;
 		m_uiRender->GetContentRegionAvail(&availWidth, &availHeight);
@@ -63,9 +71,44 @@ namespace suz
 
 	void SceneViewport::Destroy()
 	{
+		/* 必须在 ImGui 关停之前释放 RT/纹理 */
+		if (m_render)
+			m_render->DestroySceneViewport();
+
 		m_renderDevice = nullptr;
 		m_render = nullptr;
 		m_uiRender = nullptr;
 	}
+
+	void SceneViewport::UpdateViewportInput(float DeltaTime)
+	{
+		bool bIsHovered = m_uiRender->IsWindowHovered();
+		if (!bIsHovered)
+			return;
+
+		float deltaX = 0.0f, deltaY = 0.0f;
+		m_uiRender->GetMouseDelta(&deltaX, &deltaY);
+
+		/* 右键, 旋转 */
+		if (m_uiRender->IsMouseDragging(1))
+		{
+			m_editorCamera.Rotate(deltaX * 0.25f, deltaY * 0.25f);
+		}
+
+		/* 中键, 平移 */
+		if (m_uiRender->IsMouseDragging(2))
+		{
+			m_editorCamera.MoveOrbitCenter(deltaX, deltaY);
+		}
+
+		/* 滚轮, 推拉 */
+		const float wheel = m_uiRender->GetMouseWheel();
+		if (wheel != 0.0f)
+		{
+			m_editorCamera.ZoomByWheel(wheel);
+		}
+
+		m_editorCamera.Update(DeltaTime, bIsHovered);
+	}
 }
-#endif // EDITOR
+#endif

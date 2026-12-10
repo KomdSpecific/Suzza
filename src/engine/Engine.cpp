@@ -118,12 +118,12 @@ namespace suz
 			float deltaTime = std::chrono::duration<float>(now - m_lastTime).count();
 			m_lastTime = now;
 
+			m_suzzaApplication->Update(deltaTime);
+
 #ifdef EDITOR
 			/* 编辑器上传程序信息 */
-			m_editorUI->DrawSurface(m_suzzaApplication.get());
+			m_editorUI->DrawSurface(m_suzzaApplication.get(), deltaTime);
 #endif
-
-			m_suzzaApplication->Update(deltaTime);
 
 			m_render->Draw();
 
@@ -139,12 +139,6 @@ namespace suz
 	{
 		m_suzzaApplication->Destroy();
 
-		/* 必须在 ImGui 关停之前释放 RT/纹理 */
-		if (m_render)
-		{
-			m_render->DestroySceneViewport();
-		}
-		m_render.reset();
 #ifdef EDITOR
 		if (m_editorUI)
 		{
@@ -152,6 +146,7 @@ namespace suz
 		}
 		m_editorUI.reset();
 #endif
+		m_render.reset();
 
 		m_renderContext = {};
 
@@ -195,11 +190,11 @@ namespace suz
 		context.depthFormat = swapChain->GetDepthImageFormat();
 
 		/* 设置主渲染通道 */
-		context.mainRenderPass = m_engineServices->vulkanResourceManager.GetRenderPass("DefaultRenderPass")->GetRenderPass();
+		context.mainRenderPass = m_engineServices->vulkanResourceManager.GetDefaultRenderPass()->GetRenderPass();
 		context.sampler = m_engineServices->vulkanResourceManager.GetTextureSampler()->GetTextureSampler();
 
 		/* 设置场景视口通道 */
-		context.sceneViewportRenderPass = m_engineServices->vulkanResourceManager.GetRenderPass("SceneViewportRenderPass")->GetRenderPass();
+		context.sceneViewportRenderPass = m_engineServices->vulkanResourceManager.GetSceneViewportRenderPass()->GetRenderPass();
 
 		return context;
 	}

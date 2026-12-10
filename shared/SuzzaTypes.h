@@ -43,8 +43,8 @@ namespace suz
 
 	template<typename Key, typename Value>
 	using Map = std::map<Key, Value>;
-	template<typename Key, typename Value>
-	using UnorderedMap = std::unordered_map<Key, Value>;
+	template<typename Key, typename Value, typename Hash = std::hash<Key>>
+	using UnorderedMap = std::unordered_map<Key, Value, Hash>;
 
 	template<typename T>
 	using UniquePtr = std::unique_ptr<T>;

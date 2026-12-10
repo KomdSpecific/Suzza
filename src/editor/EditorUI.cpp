@@ -10,6 +10,8 @@
 #include "ScenePass.h"
 #include "ReflectionInfo.h"
 
+#include "debug/SuzzaLog.h"
+
 namespace suz
 {
 	EditorUI::EditorUI()
@@ -50,11 +52,13 @@ namespace suz
 		m_uiVulkanImpl->BeginFrame();
 	}
 
-	void EditorUI::DrawSurface(SuzzaApplication* Application)
+	void EditorUI::DrawSurface(SuzzaApplication* Application, float DeltaTime)
 	{
+		DrawPrimaryDockSpaceLayout();							// 停靠宿主，必须最先调用
+
 		DrawHierarchyPanel(Application);
 		DrawInspectorPanel();
-		DrawSceneViewportPanel();
+		DrawSceneViewportPanel(DeltaTime);
 	}
 
 	void EditorUI::RecordDrawCommandBuffer(const VkCommandBuffer& CommandBuffer)
@@ -68,14 +72,39 @@ namespace suz
 		m_uiVulkanImpl->Destroy();
 	}
 
+	void EditorUI::DrawPrimaryDockSpaceLayout()
+	{
+		/* 设置编辑器初始停靠布局 */
+		static bool bIsLayoutBuilt = false;
+
+		uint32 dockSpaceId = m_uiRender->GetMainViewportDockSpaceId();
+		if (!bIsLayoutBuilt)
+		{
+			bIsLayoutBuilt = true;
+
+			/* 清理旧布局并重新创建根节点, 并占满当前窗口 */
+			m_uiRender->RecreateDockSpace(dockSpaceId);
+
+			uint32 center = dockSpaceId;
+			uint32 hierarchyPanelLoc = m_uiRender->DockBuilderSplitNode(center, UIDirFlags::UIDIRFLAGS_RIGHT, 0.25f, nullptr, &center);
+			uint32 inspectorPanelLoc = m_uiRender->DockBuilderSplitNode(hierarchyPanelLoc, UIDirFlags::UIDIRFLAGS_DOWN, 0.5f, nullptr, &hierarchyPanelLoc);
+
+			m_uiRender->DockBuilderDockWindow(m_hierarchyPanelName.c_str(), hierarchyPanelLoc);
+			m_uiRender->DockBuilderDockWindow(m_inspectorPanelName.c_str(), inspectorPanelLoc);
+			m_uiRender->DockBuilderDockWindow(m_sceneViewport.GetSceneViewportName().c_str(), center);
+			m_uiRender->DockBuilderFinish(dockSpaceId);
+		}
+	}
+
 	void EditorUI::DrawHierarchyPanel(SuzzaApplication* Application)
 	{
-		m_uiRender->BeginWindow("Hierarchy");
-
-		Scene* scene = Application->GetScene();
-		for (Actor* rootActor : scene->GetSceneRootActorList())
+		if (m_uiRender->BeginWindow(m_hierarchyPanelName.c_str()))
 		{
-			DrawActorTreeNode(rootActor);
+			Scene* scene = Application->GetScene();
+			for (Actor* rootActor : scene->GetSceneRootActorList())
+			{
+				DrawActorTreeNode(rootActor);
+			}
 		}
 
 		m_uiRender->EndWindow();
@@ -85,7 +114,7 @@ namespace suz
 	{
 		if (!m_selectedActor) return;
 
-		if (m_uiRender->BeginWindow("Inspector"))
+		if (m_uiRender->BeginWindow(m_inspectorPanelName.c_str()))
 		{
 			for (const FieldInfo& field : m_selectedActor->GetClassInfo().fields)
 			{
@@ -108,9 +137,9 @@ namespace suz
 		m_uiRender->EndWindow();
 	}
 
-	void EditorUI::DrawSceneViewportPanel()
+	void EditorUI::DrawSceneViewportPanel(float DeltaTime)
 	{
-		m_sceneViewport.Draw();
+		m_sceneViewport.Draw(DeltaTime);
 	}
 
 	void EditorUI::DrawActorTreeNode(Actor* TargetActor)

@@ -10,8 +10,8 @@ namespace suz
 	namespace suz_pipeline
 	{
 		PipelineLayoutSpec CreateDefaultPipelineLayoutSpec(VulkanResourceManager& Manager);
-		PipelineSpec CreateDefaultGraphicsPipelineSpec(VulkanResourceManager& Manager, const String& VertexFilePath, const String& FragmentFilePath, const String& RenderPassName);
+		PipelineSpec CreateDefaultGraphicsPipelineSpec(const DeviceContext& Context, const String& VertexFilePath, const String& FragmentFilePath, const VkPipelineLayout& Layout, const VkRenderPass& RenderPass);
 
-		PipelineSpec CreateDefaultGridPipelineSpec(VulkanResourceManager& Manager, const String& VertexFilePath, const String& FragmentFilePath, const String& RenderPassName);
+		PipelineSpec CreateDefaultGridPipelineSpec(const DeviceContext& Context, const String& VertexFilePath, const String& FragmentFilePath, const VkPipelineLayout& Layout, const VkRenderPass& RenderPass);
 	}
 }

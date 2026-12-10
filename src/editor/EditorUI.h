@@ -35,16 +35,18 @@ namespace suz
 
 		void BeginFrame();
 
-		void DrawSurface(SuzzaApplication* Application);
+		void DrawSurface(SuzzaApplication* Application, float DeltaTime);
 
 		void RecordDrawCommandBuffer(const VkCommandBuffer& CommandBuffer);
 
 		void Destroy();
 
 	private:
+		void DrawPrimaryDockSpaceLayout();
+
 		void DrawHierarchyPanel(SuzzaApplication* Application);
 		void DrawInspectorPanel();
-		void DrawSceneViewportPanel();
+		void DrawSceneViewportPanel(float DeltaTime);
 
 		void DrawActorTreeNode(Actor* TargetActor);
 
@@ -58,6 +60,9 @@ namespace suz
 		Actor* m_selectedActor = nullptr;
 
 		SceneViewport m_sceneViewport;
+
+		String m_hierarchyPanelName = "Hierarchy";
+		String m_inspectorPanelName = "Inspector";
 
 	public:
 		inline IUIVulkanImpl* GetUIVulkanImpl() { return m_uiVulkanImpl.get(); }
