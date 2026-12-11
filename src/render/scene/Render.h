@@ -2,32 +2,19 @@
 
 #include "DrawList.h"
 #include "RhiTypes.h"
-#include "macros/VkMacro.h"
+#include "macros/DrawingConfigMacro.h"
 
 namespace suz
 {
 	struct RenderContext;
 
-	class Mesh;
-	class PipelineLayout;
-	class Pipeline;
-	class RenderPass;
-	class SwapChain;
-	class CommandContext;
-	class BufferContext;
-	class Descriptor;
-
 	class BindlessSlotsAllocator;
-
 	class IRenderDevice;
-
-	class FrameContext;
-	//class ScenePass;
 
 	class Render
 	{
 	public:
-		Render(RenderContext& Context);
+		Render(RenderContext* Context);
 		~Render();
 
 		void SubmitMesh(RhiMeshHandle TargetMesh, const ModelConstant& Constant);
@@ -50,21 +37,12 @@ namespace suz
 
 		RenderContext* m_renderContext;
 
-		RenderPass* m_renderPass;
-		SwapChain* m_swapChain;
-		CommandContext* m_commandContext;
-		BufferContext* m_bufferContext;
-		Descriptor* m_descriptor;
-
-		/* 默认管线布局 */
-		PipelineLayout* m_defaultPipelineLayout;
-		/* 默认渲染管线(默认主管线、世界网格管线) */
-		Pipeline* m_defaultPipeline;
-		Pipeline* m_gridPipeline;
-
-		/* 场景视图管线 */
-		Pipeline* m_sceneViewportPipeline;
-		Pipeline* m_sceneViewportGridPipeline;
+		/* 非透明渲染管线句柄, 交给后端解释 */
+		void* m_defaultPipelineLayout = nullptr;
+		void* m_defaultPipeline = nullptr;
+		void* m_gridPipeline = nullptr;
+		void* m_sceneViewportPipeline = nullptr;
+		void* m_sceneViewportGridPipeline = nullptr;
 
 		/* 纹理插槽 */
 		BindlessSlotsAllocator* m_bindlessSlotsAllocator;
@@ -84,11 +62,5 @@ namespace suz
 		/* 描述符上传数据 */
 		CameraViewportInfo m_cameraViewportInfo = {};
 		IlluminateArrayInfo m_illuminateArrayInfo = {};
-
-		UniquePtr<FrameContext> m_frameContext = nullptr;
-		//UniquePtr<ScenePass> m_scenePass = nullptr;
-
-	public:
-		//ScenePass* GetScenePass();
 	};
 }

@@ -1,10 +1,7 @@
 #include "Render.h"
 #include "RenderContext.h"
-#include "FrameContext.h"
-#include "ScenePass.h"
 #include "ModelResourceManager.h"
 #include "RenderDevice.h"
-#include "VulkanResourceManager.h"
 
 #include "debug/SuzzaLog.h"
 
@@ -12,35 +9,22 @@
 
 namespace suz
 {
-	Render::Render(RenderContext& Context)
-		: m_renderContext(&Context),
-		m_renderDevice(Context.renderDevice),
-		m_bindlessSlotsAllocator(Context.bindlessSlotsAllocator)
+	Render::Render(RenderContext* Context)
+		: m_renderContext(Context),
+		m_renderDevice(Context->renderDevice),
+		m_bindlessSlotsAllocator(Context->bindlessSlotsAllocator)
 	{
-		VulkanResourceManager& vkManager = *Context.vulkanResourceManager;
-		Device* device = vkManager.GetDevice();
-		SyncObject* syncObject = vkManager.GetSyncObject();
+		RenderBackendInfo backend = m_renderDevice->GetRenderBackendInfo();
+		m_defaultPipelineLayout = backend.defaultPipelineLayout;
+		m_defaultPipeline = backend.defaultPipeline;
+		m_gridPipeline = backend.gridPipeline;
+		m_sceneViewportPipeline = backend.sceneViewportPipeline;
+		m_sceneViewportGridPipeline = backend.sceneViewportGridPipeline;
 
-		m_swapChain = vkManager.GetSwapChain();
-		m_renderPass = vkManager.GetDefaultRenderPass();
-
-		m_commandContext = vkManager.GetCommandContext();
-		m_bufferContext = vkManager.GetBufferContext();
-		m_descriptor = vkManager.GetDescriptor();
-
-		m_defaultPipelineLayout = vkManager.GetPipelineLayout("DefaultScenePipelineLayout");
-		m_defaultPipeline = vkManager.GetDefaultPipeline();
-		m_gridPipeline = vkManager.GetGridPipeline();
-
-		m_sceneViewportPipeline = vkManager.GetSceneViewportPipeline();
-		m_sceneViewportGridPipeline = vkManager.GetSceneViewportGridPipeline();
 		if (!m_sceneViewportPipeline || !m_sceneViewportGridPipeline)
 		{
 			SUZZA_LOG_ERROR("SceneViewport 管线创建失败, 将退回默认渲染!");
 		}
-
-		m_frameContext = std::make_unique<FrameContext>(device, m_swapChain, m_commandContext, syncObject);
-		//m_scenePass = std::make_unique<ScenePass>();
 	}
 
 	Render::~Render()
@@ -132,9 +116,9 @@ namespace suz
 
 	UITextureId Render::GetSceneViewportTextureId()
 	{
-		if (!m_renderDevice || !m_frameContext) return INVALID_TEXTURE_ID;
+		if (!m_renderDevice) return INVALID_TEXTURE_ID;
 
-		const RenderTargetHandle& currentRenderTarget = m_renderHandles[m_frameContext->GetFrameIndex()];
+		const RenderTargetHandle& currentRenderTarget = m_renderHandles[m_renderDevice->GetFrameIndex()];
 		return m_renderDevice->GetRenderTargetTextureId(currentRenderTarget);
 	}
 
@@ -176,25 +160,25 @@ namespace suz
 		} drawListCleaner{ m_drawList };
 
 		/* 1. 开启新的一帧 */
-		if (!m_frameContext->BeginFrame())
+		if (!m_renderDevice->BeginFrame())
 		{
 			SUZZA_LOG_ERROR("本帧建立失败, 提交已作废!");
 			return;
 		}
 		/* 2. 释放上一帧的纹理插槽 */
-		m_renderContext->bindlessSlotsAllocator->ReleaseSlots();
+		m_bindlessSlotsAllocator->ReleaseSlots();
 		/* 拷贝摄像机矩阵数据到uniform缓冲区映射内存 */
 		UpdateModelTransform();
 		UpdateIllumerateInfo();
 
-		uint32 frameIndex = m_frameContext->GetFrameIndex();
-		VkExtent2D extent = m_swapChain->GetSwapChainExtent();
+		uint32 frameIndex = m_renderDevice->GetFrameIndex();
+		RhiExtent2D extent = m_renderDevice->GetSwapChainExtent();
 		/* 主交换链渲染目标 */
 		RenderTargetInfo swapChainRenderInfo{};
-		swapChainRenderInfo.renderPass = m_renderPass->GetRenderPass();
-		swapChainRenderInfo.framebuffer = m_swapChain->GetFrameBuffer(m_frameContext->GetImageIndex()).GetFrameBuffer();
+		swapChainRenderInfo.renderPass = m_renderDevice->GetRenderBackendInfo().mainRenderPass;
+		swapChainRenderInfo.framebuffer = m_renderDevice->GetCurrentFrameBuffer();
 		swapChainRenderInfo.offset = { 0,0 };
-		swapChainRenderInfo.extent = { extent.width,extent.height };
+		swapChainRenderInfo.extent = extent;
 
 		/* 配置背景颜色 */
 		ClearValue clear{};
@@ -203,82 +187,30 @@ namespace suz
 
 		/* 上传的描述符集列表 */
 		Vector<uint64> descriptorSets = {
-			reinterpret_cast<uint64>(m_descriptor->GetCameraDescriptorSetElement(frameIndex)),
-			reinterpret_cast<uint64>(m_descriptor->GetLightDescriptorSetElement(frameIndex)),
-			reinterpret_cast<uint64>(m_descriptor->GetBindlessDescriptorSets())
+			m_renderDevice->GetCurrentCameraDescriptorSet(),
+			m_renderDevice->GetCurrentLightDescriptorSet(),
+			m_renderDevice->GetBindlessDescriptorSets()
 		};
 
 		/* 3. 记录命令缓冲, 传入图像索引 */
-		VkCommandBuffer currentCommandBuffer = m_commandContext->GetCommandBuffer()[frameIndex];
+		void* currentCommandBuffer = m_renderDevice->GetCurrentCommandBuffer();
 
 		bool bUseSceneViewport = m_renderDevice &&
 			m_renderDevice->HasSceneViewportTarget() &&
 			m_renderHandles[frameIndex].IsValid() &&
 			m_sceneViewportPipeline && m_sceneViewportGridPipeline;
 
-		//m_scenePass->BeginRecordCommandBuffer(currentCommandBuffer);
-		//if (bUseSceneViewport)
-		//{
-		//	/* 组装视图场景stage */
-		//	Vector<DrawStage> stages(2);
-		//	stages[0] = { m_defaultPipelineLayout, m_sceneViewportPipeline,&m_drawList,nullptr,0 };
 
-		//	glm::mat4 gridViewProjectionMatrix = glm::inverse(m_cameraViewportInfo.projectionMatrix * m_cameraViewportInfo.viewMatrix);
-		//	stages[1] = { m_defaultPipelineLayout, m_sceneViewportGridPipeline,nullptr,&gridViewProjectionMatrix,sizeof(glm::mat4) };
-
-		//	/* pass 0: 场景 → 离屏 RT, 不画 UI, 否则导致编辑器嵌套 */
-		//	m_scenePass->RecordPassCommandBuffer(
-		//		currentCommandBuffer,
-		//		/* 离屏渲染目标 */m_renderDevice->GetRenderTargetInfo(m_renderHandles[frameIndex]),
-		//		/* 视口配置信息 */CreateViewportConfig(m_renderDevice->GetRenderTargetExtent(m_renderHandles[frameIndex])),
-		//		descriptorSets,
-		//		stages,
-		//		clearValues,
-		//		false
-		//	);
-
-		//	/* pass 1: 只画 UI → 交换链 (pass 0→1 的同步由离屏 pass 的第二条依赖保证) */
-		//	m_scenePass->RecordPassCommandBuffer(
-		//		currentCommandBuffer,
-		//		swapChainRenderInfo,
-		//		CreateViewportConfig({ extent.width,extent.height }),
-		//		{},
-		//		{},
-		//		clearValues,
-		//		true
-		//	);
-		//}
-		//else
-		//{
-		//	/* 组装 stage */
-		//	Vector<DrawStage> stages(2);
-		//	stages[0] = { m_defaultPipelineLayout, m_defaultPipeline,&m_drawList,nullptr,0 };
-
-		//	glm::mat4 gridViewProjectionMatrix = glm::inverse(m_cameraViewportInfo.projectionMatrix * m_cameraViewportInfo.viewMatrix);
-		//	stages[1] = { m_defaultPipelineLayout, m_gridPipeline,nullptr,&gridViewProjectionMatrix,sizeof(glm::mat4) };
-
-		//	/* 面板关闭/无设备: 退回单 pass, 行为和改造前一致 */
-		//	m_scenePass->RecordPassCommandBuffer(
-		//		currentCommandBuffer,
-		//		swapChainRenderInfo,
-		//		CreateViewportConfig({ extent.width,extent.height }),
-		//		descriptorSets,
-		//		stages,
-		//		clearValues,
-		//		true
-		//	);
-		//}
-		//m_scenePass->EndRecordCommandBuffer(currentCommandBuffer);
 		m_renderDevice->BeginRecordCommandBuffer(currentCommandBuffer);
 		if (bUseSceneViewport)
 		{
 			/* 组装视图场景stage */
 			Vector<DrawStageDesc> stages(2);
-			stages[0] = { m_defaultPipelineLayout->GetPipelineLayout(),m_sceneViewportPipeline->GetGraphicsPipeline(),nullptr,0,
+			stages[0] = { m_defaultPipelineLayout,m_sceneViewportPipeline,nullptr,0,
 			m_drawList.GetDrawQueue(),m_drawList.GetInstanceCount() };
 
 			glm::mat4 gridViewProjectionMatrix = glm::inverse(m_cameraViewportInfo.projectionMatrix * m_cameraViewportInfo.viewMatrix);
-			stages[1] = { m_defaultPipelineLayout->GetPipelineLayout(), m_sceneViewportGridPipeline->GetGraphicsPipeline(),&gridViewProjectionMatrix,sizeof(glm::mat4) };
+			stages[1] = { m_defaultPipelineLayout, m_sceneViewportGridPipeline,&gridViewProjectionMatrix,sizeof(glm::mat4) };
 
 			/* pass 0: 场景 → 离屏 RT, 不画 UI, 否则导致编辑器嵌套 */
 			m_renderDevice->RecordPassCommandBuffer(
@@ -295,7 +227,7 @@ namespace suz
 			m_renderDevice->RecordPassCommandBuffer(
 				currentCommandBuffer,
 				swapChainRenderInfo,
-				CreateViewportConfig({ extent.width,extent.height }),
+				CreateViewportConfig(extent),
 				{},
 				{},
 				clear,
@@ -306,17 +238,17 @@ namespace suz
 		{
 			/* 组装 stage */
 			Vector<DrawStageDesc> stages(2);
-			stages[0] = { m_defaultPipelineLayout->GetPipelineLayout(), m_defaultPipeline->GetGraphicsPipeline(),nullptr,0,
+			stages[0] = { m_defaultPipelineLayout, m_defaultPipeline,nullptr,0,
 			m_drawList.GetDrawQueue(),m_drawList.GetInstanceCount() };
 
 			glm::mat4 gridViewProjectionMatrix = glm::inverse(m_cameraViewportInfo.projectionMatrix * m_cameraViewportInfo.viewMatrix);
-			stages[1] = { m_defaultPipelineLayout->GetPipelineLayout(), m_gridPipeline->GetGraphicsPipeline(),&gridViewProjectionMatrix,sizeof(glm::mat4)};
+			stages[1] = { m_defaultPipelineLayout, m_gridPipeline,&gridViewProjectionMatrix,sizeof(glm::mat4)};
 
 			/* 面板关闭/无设备: 退回单 pass, 行为和改造前一致 */
 			m_renderDevice->RecordPassCommandBuffer(
 				currentCommandBuffer,
 				swapChainRenderInfo,
-				CreateViewportConfig({ extent.width,extent.height }),
+				CreateViewportConfig(extent),
 				descriptorSets,
 				stages,
 				clear,
@@ -326,15 +258,14 @@ namespace suz
 		m_renderDevice->EndRecordCommandBuffer(currentCommandBuffer);
 
 		/* 4. 提交命令缓冲 */
-		VkSemaphore submitSemaphore;
-		if (!m_frameContext->SubmitFrame(submitSemaphore))
+		if (!m_renderDevice->SubmitFrame())
 		{
 			SUZZA_LOG_ERROR("当前帧提交图形队列失败, 当前帧作废!");
 			return;
 		}
 
 		/* 5. 提交交换链图像到呈现队列, 最终在屏幕上显示 */
-		if (!m_frameContext->PresentFrame(submitSemaphore))
+		if (!m_renderDevice->PresentFrame())
 		{
 			SUZZA_LOG_ERROR("当前帧提交呈现队列失败, 当前帧作废!");
 		}
@@ -344,7 +275,7 @@ namespace suz
 	{
 		/* 将摄像机数据传入映射内存 */
 		memcpy(
-			m_bufferContext->GetCameraUniformBuffersMapped()[m_frameContext->GetFrameIndex()],
+			m_renderDevice->GetCameraUniformBuffersMapped(),
 			&m_cameraViewportInfo,
 			sizeof(m_cameraViewportInfo));
 	}
@@ -353,7 +284,7 @@ namespace suz
 	{
 		/* 将光照数据传入映射内存 */
 		memcpy(
-			m_bufferContext->GetLightUniformBuffersMapped()[m_frameContext->GetFrameIndex()],
+			m_renderDevice->GetLightUniformBuffersMapped(),
 			&m_illuminateArrayInfo,
 			sizeof(m_illuminateArrayInfo));
 
@@ -373,9 +304,4 @@ namespace suz
 
 		return viewportConfig;
 	}
-
-	/*ScenePass* Render::GetScenePass()
-	{
-		return m_scenePass.get();
-	}*/
 }

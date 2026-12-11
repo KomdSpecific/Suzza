@@ -4,6 +4,7 @@
 #include "ObjectManagerBase.h"
 #include "VulkanRenderTarget.h"
 #include "VulkanBackendContext.h"
+#include "FrameContext.h"
 
 namespace suz
 {
@@ -113,11 +114,13 @@ namespace suz
 
 
 
+	class VulkanResourceManager;
+
 	/* 渲染目标抽象类实现, 负责保存渲染配置信息和管理离屏渲染对象(VulkanRenderTarget) */
 	class VulkanRenderDevice : public IRenderDevice
 	{
 	public:
-		bool Init(const VulkanBackendContext& Context, IUIVulkanImpl* UIVulkanImpl = nullptr);
+		bool Init(const VulkanBackendContext& Context, VulkanResourceManager* Manager, IUIVulkanImpl* UIVulkanImpl = nullptr);
 
 		const char* GetBackendName() const override { return "vulkan"; }
 
@@ -180,6 +183,28 @@ namespace suz
 		virtual void DestroyTexture(const RhiTextureHandle& Handle) override;
 		virtual void UpdateTextureSlots(const RhiTextureHandle& Handle, uint32 SlotIndex) override;
 
+
+#pragma region SINGLE_TIME_COMMAND
+		/* ---- 每帧周期 ---- */
+		bool BeginFrame() override;
+		bool SubmitFrame() override;
+		bool PresentFrame() override;
+
+		uint32 GetFrameIndex() override;
+		uint32 GetImageIndex() override;
+
+#pragma endregion
+
+		uint64 GetCurrentCameraDescriptorSet() override;
+		uint64 GetCurrentLightDescriptorSet() override;
+		uint64 GetBindlessDescriptorSets() override;
+
+		void* GetCameraUniformBuffersMapped() override;
+		void* GetLightUniformBuffersMapped() override;
+
+		void* GetCurrentFrameBuffer() override;
+		void* GetCurrentCommandBuffer() override;
+
 		/* ----------- 同步 / 后端初始化期信息 ----------- */
 		void WaitGPU() override;
 
@@ -223,12 +248,15 @@ namespace suz
 		VulkanBackendContext m_backendContext{};
 		DeviceContext m_deviceContext{};
 
+		VulkanResourceManager* m_vulkanResourceManager = nullptr;
 		IUIVulkanImpl* m_uiVulkanImpl = nullptr;						// VulkanUI资源创建抽象实现
 		RenderBackendInfo m_backendInfo{};								// Rhi渲染抽象层信息
 
 		VulkanMeshObjPool m_meshObjPool = {};
 		VulkanTextureObjPool m_textureObjPool = {};
 		VulkanRenderTargetObjPool m_renderTargetPool = {};
+
+		UniquePtr<FrameContext> m_frameContext = nullptr;
 
 	public:
 		inline RenderBackendInfo GetRenderBackendInfo() override { return m_backendInfo; }

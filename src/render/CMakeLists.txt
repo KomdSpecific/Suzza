@@ -14,6 +14,8 @@ target_include_directories(Suzza_Render_Rhi INTERFACE
 )
 
 target_link_libraries(Suzza_Render_Rhi INTERFACE
+	glm
+
 	Suzza_Shared_Moudle
 	Suzza_Core_Moudle
 
@@ -34,7 +36,7 @@ target_include_directories(Suzza_Render_Scene PUBLIC
 
 target_link_libraries(Suzza_Render_Scene PUBLIC
 	Suzza_Render_Rhi
-	Suzza_Render_Vulkan
+	Suzza_UISurface_Rhi
 	Brocast_Delegate_Moudle
 	Image_Loader_Moudle
 	Model_Loader_Moudle
@@ -74,20 +76,10 @@ target_include_directories(Suzza_Render_Vulkan PUBLIC
 	"${CMAKE_CURRENT_SOURCE_DIR}/vulkan/core"
 )
 
-if(PRODUCTION_BUILD)
-	target_link_libraries(Suzza_Render_Vulkan PUBLIC
-		Vulkan::Vulkan
-	
-		Suzza_Render_Rhi
-		Suzza_Vulkan_Core
-		Suzza_UISurface_Rhi
-	)
-else()
-	target_link_libraries(Suzza_Render_Vulkan PUBLIC
-		Vulkan::Vulkan
-	
-		Suzza_Render_Rhi
-		Suzza_Vulkan_Core
-		Suzza_UISurface_Stub
-	)
-endif()
+target_link_libraries(Suzza_Render_Vulkan PUBLIC
+	Vulkan::Vulkan
+
+	Suzza_Render_Rhi
+	Suzza_Vulkan_Core
+	Suzza_UISurface_Rhi
+)

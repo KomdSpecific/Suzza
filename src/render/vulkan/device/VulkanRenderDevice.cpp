@@ -1,6 +1,8 @@
 #include "VulkanRenderDevice.h"
+#include "VulkanResourceManager.h"
 #include "functionLibrary/VulkanFunctionLibrary.h"
-#include "macros/VkMacro.h"
+#include "UIVulkanImpl.h"
+#include "macros/DrawingConfigMacro.h"
 
 #include "debug/SuzzaLog.h"
 
@@ -295,7 +297,7 @@ namespace suz
 
 
 
-	bool VulkanRenderDevice::Init(const VulkanBackendContext& Context, IUIVulkanImpl* UIVulkanImpl)
+	bool VulkanRenderDevice::Init(const VulkanBackendContext& Context, VulkanResourceManager* Manager, IUIVulkanImpl* UIVulkanImpl)
 	{
 		if (Context.swapchain == VK_NULL_HANDLE)
 			return false;
@@ -342,12 +344,20 @@ namespace suz
 		m_uiVulkanImpl = UIVulkanImpl;
 #endif
 
+		m_vulkanResourceManager = Manager;
+		m_frameContext = UniquePtr<FrameContext>(new FrameContext(
+			Manager->GetDevice(),
+			Manager->GetSwapChain(),
+			Manager->GetCommandContext(),
+			Manager->GetSyncObject()));
+
 		return true;
 	}
 
 	RhiExtent2D VulkanRenderDevice::GetSwapChainExtent() const
 	{
-		return m_backendInfo.swapChainExtent;
+		VkExtent2D extent = m_vulkanResourceManager->GetSwapChain()->GetSwapChainExtent();
+		return { extent.width,extent.height };
 	}
 
 	ERhiFormat VulkanRenderDevice::GetSwapChainFormat() const
@@ -699,6 +709,75 @@ namespace suz
 			return;
 
 		UpdateBindlessDescriptor(texture->textureImageView, m_backendContext.sampler, SlotIndex);
+	}
+
+	bool VulkanRenderDevice::BeginFrame()
+	{
+		if (m_frameContext)
+			return m_frameContext->BeginFrame();
+
+		return false;
+	}
+
+	bool VulkanRenderDevice::SubmitFrame()
+	{
+		if (m_frameContext)
+			return m_frameContext->SubmitFrame();
+
+		return false;
+	}
+
+	bool VulkanRenderDevice::PresentFrame()
+	{
+		if (m_frameContext)
+			return m_frameContext->PresentFrame();
+
+		return false;
+	}
+
+	uint32 VulkanRenderDevice::GetFrameIndex()
+	{
+		return m_frameContext ? m_frameContext->GetFrameIndex() : 0;
+	}
+
+	uint32 VulkanRenderDevice::GetImageIndex()
+	{
+		return m_frameContext ? m_frameContext->GetImageIndex() : 0;
+	}
+
+	uint64 VulkanRenderDevice::GetCurrentCameraDescriptorSet()
+	{
+		return reinterpret_cast<uint64>(m_vulkanResourceManager->GetDescriptor()->GetCameraDescriptorSetElement(GetFrameIndex()));
+	}
+
+	uint64 VulkanRenderDevice::GetCurrentLightDescriptorSet()
+	{
+		return reinterpret_cast<uint64>(m_vulkanResourceManager->GetDescriptor()->GetLightDescriptorSetElement(GetFrameIndex()));
+	}
+
+	uint64 VulkanRenderDevice::GetBindlessDescriptorSets()
+	{
+		return reinterpret_cast<uint64>(m_vulkanResourceManager->GetDescriptor()->GetBindlessDescriptorSets());
+	}
+
+	void* VulkanRenderDevice::GetCameraUniformBuffersMapped()
+	{
+		return m_vulkanResourceManager->GetBufferContext()->GetCameraUniformBuffersMapped()[GetFrameIndex()];
+	}
+
+	void* VulkanRenderDevice::GetLightUniformBuffersMapped()
+	{
+		return m_vulkanResourceManager->GetBufferContext()->GetLightUniformBuffersMapped()[GetFrameIndex()];
+	}
+
+	void* VulkanRenderDevice::GetCurrentFrameBuffer()
+	{
+		return m_vulkanResourceManager->GetSwapChain()->GetFrameBuffer(GetImageIndex()).GetFrameBuffer();
+	}
+
+	void* VulkanRenderDevice::GetCurrentCommandBuffer()
+	{
+		return m_vulkanResourceManager->GetCommandContext()->GetCommandBuffer()[GetFrameIndex()];
 	}
 
 	void VulkanRenderDevice::WaitGPU()

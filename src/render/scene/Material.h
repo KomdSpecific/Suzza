@@ -1,8 +1,8 @@
 #pragma once
 
 #include "SuzzaTypes.h"
+#include "macros/DrawingConfigMacro.h"
 #include "Texture.h"
-#include "macros/VkMacro.h"
 
 #include <string>
 #include <utility>

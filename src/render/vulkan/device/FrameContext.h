@@ -23,14 +23,17 @@ namespace suz
 		~FrameContext() = default;
 
 		bool BeginFrame();
-		bool SubmitFrame(VkSemaphore& OutSemaphore);
-		bool PresentFrame(const VkSemaphore& WaitSemaphore);
+		bool SubmitFrame();
+		bool PresentFrame();
 
 	private:
 		Device* m_device;
 		SwapChain* m_swapChain;
 		CommandContext* m_commandContext;
 		SyncObject* m_syncObject;
+
+		/* 呈现之前需要等待的信号量 */
+		VkSemaphore m_waitPresentSemaphore = VK_NULL_HANDLE;
 
 		/* 当前飞行帧索引 */
 		uint32 m_currentFrame = 0;

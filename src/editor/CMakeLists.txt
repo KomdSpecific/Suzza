@@ -33,7 +33,9 @@ target_link_libraries("${PROJECT_NAME}"
 		Suzza_Application
 		Suzza_Platform_Moudle						# 窗口平台模块
 		Suzza_Reflect_Moudle						# 反射模块
+		Suzza_UISurface_Rhi
 		Suzza_UISurface_Moudle						# imgui 实现, 只在 editor 侧
 		Suzza_Render_Rhi							# 渲染抽象模块
+		Suzza_Render_Vulkan
 		Suzza_Scene_Moudle							# 场景物体模块
 )

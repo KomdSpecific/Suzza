@@ -2,7 +2,7 @@
 
 #include "Mesh.h"
 #include "Material.h"
-#include "macros/VkMacro.h"
+#include "macros/DrawingConfigMacro.h"
 #include "SuzzaTypes.h"
 #include "ObjectManagerBase.h"
 

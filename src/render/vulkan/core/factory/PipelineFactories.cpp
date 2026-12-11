@@ -1,7 +1,7 @@
 #include "PipelineFactories.h"
+#include "VulkanVertexInput.h"
 #include "VulkanResourceManager.h"
 #include "file/FileSystem.h"
-#include "Vertex.h"
 #include "RenderTypes.h"
 
 #include "debug/SuzzaLog.h"
@@ -62,8 +62,8 @@ namespace suz
 			spec.shaderStages[1].pSpecializationInfo = nullptr;						// 定制着色器功能
 
 			/* 设置顶点和属性读取规则 */
-			spec.bindingDescriptions = { Vertex::GetBindingDescription() };
-			spec.attributeDescriptions = Vertex::GetAttributeDescription();
+			spec.bindingDescriptions = { CreateBindingDescription() };
+			spec.attributeDescriptions = CreateAttributeDescription();
 
 			spec.pipelineConfigInfo = PipelineSpec::DefaultPipelineConfigInfo();	// 固定配置
 

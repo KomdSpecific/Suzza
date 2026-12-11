@@ -3,14 +3,14 @@
 #include "SuzzaTypes.h"
 #include "structtype/ModelStructor.h"
 
-#include <vulkan/vulkan.h>
-
 namespace suz
 {
 	struct Vertex : public ModelVertexData
 	{
-		static VkVertexInputBindingDescription GetBindingDescription();
+		static constexpr uint32 stride = sizeof(ModelVertexData);
+		using ModelVertexData::ModelVertexData;
 
-		static Vector<VkVertexInputAttributeDescription> GetAttributeDescription();
+		Vertex() = default;
+		Vertex(const ModelVertexData& Data) : ModelVertexData(Data) {}
 	};
 }

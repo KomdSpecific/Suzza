@@ -1,7 +1,7 @@
 #include "Descriptor.h"
 #include "VulkanResourceManager.h"
 #include "Pipeline.h"
-#include "macros/VkMacro.h"
+#include "macros/DrawingConfigMacro.h"
 #include "RenderTypes.h"
 
 #include "debug/SuzzaLog.h"

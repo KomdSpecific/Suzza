@@ -2,7 +2,6 @@
 #include "EngineService.h"
 #include "file/Filesystem.h"
 #include "Render.h"
-#include "macros/VkMacro.h"
 #include "SuzzaApplication.h"
 #include "EditorUI.h"
 #include "VulkanRenderDevice.h"
@@ -52,6 +51,7 @@ namespace suz
 					swapChain->EnableBufferResized();
 				}
 
+				/* 窗口大小更改立即更新抽象设备缓存的窗口大小, 交换链未重建 */
 				if (this->m_renderDevice)
 				{
 					m_renderDevice->ReSetSwapChainExtent({ static_cast<uint32>(Width),static_cast<uint32>(Height) });
@@ -67,7 +67,7 @@ namespace suz
 		/* 渲染设备初始化 */
 		UniquePtr<VulkanRenderDevice> vulkanRenderDevice = UniquePtr<VulkanRenderDevice>(new VulkanRenderDevice());
 		VulkanBackendContext backendContext = CreateVulkanBackendContext();
-		if (!vulkanRenderDevice->Init(backendContext))
+		if (!vulkanRenderDevice->Init(backendContext, &m_engineServices->vulkanResourceManager))
 		{
 			SUZZA_LOG_ERROR("渲染设备初始化失败!");
 			return false;
@@ -77,7 +77,7 @@ namespace suz
 		m_renderContext.renderDevice = m_renderDevice.get();       // 设备建好后再回填
 
 		/* 渲染每帧实例初始化 */
-		m_render = std::make_unique<Render>(m_renderContext);
+		m_render = std::make_unique<Render>(&m_renderContext);
 
 #ifdef EDITOR
 		m_editorUI = UniquePtr<EditorUI>(new EditorUI());

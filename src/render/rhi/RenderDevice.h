@@ -3,13 +3,14 @@
 #include "RhiTypes.h"
 #include "RhiResource.h"
 #include "RenderBackendInfo.h"
-#include "UIVulkanImpl.h"
 #include "SingleDelegateDeclareMacro.h"
 
 DECLARE_SINGLE_DELEGATE_ONE_PARAM(RecordCommandBufferDelegate, void*)
 
 namespace suz
 {
+	class IUIVulkanImpl;
+
 	/* 渲染目标抽象类 */
 	class IRenderDevice
 	{
@@ -75,6 +76,29 @@ namespace suz
 		virtual RhiTextureHandle CreateTexture(const TextureDesc& Desc) = 0;
 		virtual void DestroyTexture(const RhiTextureHandle& Handle) = 0;
 		virtual void UpdateTextureSlots(const RhiTextureHandle& Handle, uint32 SlotIndex) = 0;
+
+
+#pragma region SINGLE_TIME_COMMAND
+		/* ---- 每帧周期 ---- */
+		virtual bool BeginFrame() = 0;
+		virtual bool SubmitFrame() = 0;
+		virtual bool PresentFrame() = 0;
+
+		virtual uint32 GetFrameIndex() = 0;
+		virtual uint32 GetImageIndex() = 0;
+
+#pragma endregion
+
+		virtual uint64 GetCurrentCameraDescriptorSet() = 0;
+		virtual uint64 GetCurrentLightDescriptorSet() = 0;
+		virtual uint64 GetBindlessDescriptorSets() = 0;
+
+		virtual void* GetCameraUniformBuffersMapped() = 0;
+		virtual void* GetLightUniformBuffersMapped() = 0;
+
+		virtual void* GetCurrentFrameBuffer() = 0;
+		virtual void* GetCurrentCommandBuffer() = 0;
+
 
 		/* ----------- 同步 / 后端初始化期信息 ----------- */
 		virtual void WaitGPU() = 0;

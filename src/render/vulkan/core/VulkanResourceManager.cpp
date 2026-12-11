@@ -1,6 +1,6 @@
 #include "VulkanResourceManager.h"
 #include "file/FileSystem.h"
-#include "macros/VkMacro.h"
+#include "macros/DrawingConfigMacro.h"
 #include "factory/VulkanInstanceFactories.h"
 #include "factory/DeviceFactories.h"
 #include "factory/DescriptorSetLayoutFactories.h"

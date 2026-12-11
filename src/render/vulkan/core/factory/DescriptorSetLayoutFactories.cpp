@@ -1,6 +1,6 @@
 #include "DescriptorSetLayoutFactories.h"
 #include "VulkanResourceManager.h"
-#include "macros/VkMacro.h"
+#include "macros/DrawingConfigMacro.h"
 
 namespace suz
 {

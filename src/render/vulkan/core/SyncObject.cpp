@@ -1,5 +1,5 @@
 #include "SyncObject.h"
-#include "macros/VkMacro.h"
+#include "macros/DrawingConfigMacro.h"
 
 #include "debug/SuzzaLog.h"
 

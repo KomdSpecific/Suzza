@@ -1,5 +1,5 @@
 #include "FrameContext.h"
-#include "macros/VkMacro.h"
+#include "macros/DrawingConfigMacro.h"
 #include "Device.h"
 #include "SwapChain.h"
 #include "CommandContext.h"
@@ -47,7 +47,7 @@ namespace suz
 		return true;
 	}
 
-	bool FrameContext::SubmitFrame(VkSemaphore& OutSemaphore)
+	bool FrameContext::SubmitFrame()
 	{
 		VkSubmitInfo submitInfo{};
 		submitInfo.sType = VK_STRUCTURE_TYPE_SUBMIT_INFO;
@@ -63,28 +63,28 @@ namespace suz
 		submitInfo.pCommandBuffers = &m_commandContext->GetCommandBuffer()[m_currentFrame];
 
 		/* 指定提交队列完成后需要发出的信号量 */
-		OutSemaphore = m_syncObject->GetRenderFinishedSemaphore()[m_currentFrame];
+		m_waitPresentSemaphore = m_syncObject->GetRenderFinishedSemaphore()[m_currentFrame];
 		submitInfo.signalSemaphoreCount = 1;
-		submitInfo.pSignalSemaphores = &OutSemaphore;
+		submitInfo.pSignalSemaphores = &m_waitPresentSemaphore;
 
 		/* 提交命令缓冲区到图形队列, 完成提交后并发送当前帧的围栏信号 */
 		if (vkQueueSubmit(m_device->GetGraphicsQueue(), 1, &submitInfo, m_syncObject->GetInFrameFence()[m_currentFrame]) != VK_SUCCESS)
 		{
 			SUZZA_LOG_ERROR("提交图形队列失败!");
-			OutSemaphore = VK_NULL_HANDLE;
+			m_waitPresentSemaphore = VK_NULL_HANDLE;
 			return false;
 		}
 
 		return true;
 	}
 
-	bool FrameContext::PresentFrame(const VkSemaphore& WaitSemaphore)
+	bool FrameContext::PresentFrame()
 	{
 		VkPresentInfoKHR presentInfo{};
 		presentInfo.sType = VK_STRUCTURE_TYPE_PRESENT_INFO_KHR;
 		/* 等待绘制完成的信号接收到才可以执行 */
 		presentInfo.waitSemaphoreCount = 1;
-		presentInfo.pWaitSemaphores = &WaitSemaphore;
+		presentInfo.pWaitSemaphores = &m_waitPresentSemaphore;
 		/* 指定将要呈现的交换链, 以及交换链需要呈现的图像索引 */
 		presentInfo.swapchainCount = 1;
 		presentInfo.pSwapchains = &m_swapChain->GetSwapChain();

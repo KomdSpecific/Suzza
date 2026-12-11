@@ -7,7 +7,6 @@
 #include "ImGuiUIVulkanImpl.h"
 #include "VulkanBackendContext.h"
 #include "Render.h"
-#include "ScenePass.h"
 #include "ReflectionInfo.h"
 
 #include "debug/SuzzaLog.h"

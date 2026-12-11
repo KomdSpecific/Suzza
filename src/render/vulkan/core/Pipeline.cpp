@@ -1,6 +1,6 @@
 #include "Pipeline.h"
 #include "VulkanResourceManager.h"
-#include "macros/VkMacro.h"
+#include "macros/DrawingConfigMacro.h"
 #include "file/FileSystem.h"
 
 #include "debug/SuzzaLog.h"

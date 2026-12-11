@@ -1,7 +1,6 @@
 #include "Material.h"
 #include "RenderContext.h"
 #include "RenderDevice.h"
-#include "VulkanResourceManager.h"
 
 #include "debug/SuzzaLog.h"
 
