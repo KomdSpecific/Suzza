@@ -10,13 +10,14 @@ namespace suz
 {
 	struct RenderContext;
 
+	class IRenderDevice;
 	class Render;
 	class InputManager;
 
 	class Scene
 	{
 	public:
-		void InitContext(RenderContext& Context, Render* InRender, InputManager* InInputManager);
+		void InitContext(RenderContext* Context, IRenderDevice* RenderDevice, Render* InRender, InputManager* InInputManager);
 
 		bool RegisterActor(Actor* TargetActor);
 		bool RegisterActor(Actor* TargetActor, Actor* ParentActor, bool bRegisterComponents = false);
@@ -34,6 +35,7 @@ namespace suz
 		bool CheckWouldCreateCycle(Actor* TargetActor, Actor* ParentActor);
 
 		RenderContext* m_renderContext = nullptr;
+		IRenderDevice* m_renderDevice = nullptr;
 		Render* m_render = nullptr;
 		InputManager* m_inputManager = nullptr;
 
@@ -49,6 +51,7 @@ namespace suz
 		inline PlayerController* GetDefaultPlayer() { return m_defaultPlayer.get(); }
 
 		inline RenderContext* GetRenderContext() { return m_renderContext; }
+		inline IRenderDevice* GetRenderDevice() { return m_renderDevice; }
 		inline Render* GetEngineRender() { return m_render; }
 		inline InputManager* GetEngineInputManager() { return m_inputManager; }
 	};

@@ -155,7 +155,7 @@ namespace suz
 		modelConstant.shininess = m_shininess;
 
 		/* 提交Mesh到渲染队列, 能够获取顶点、索引缓冲区 */
-		GetOwnerScene()->GetEngineRender()->SubmitMesh(m_meshPair.second, modelConstant);
+		GetOwnerScene()->GetEngineRender()->SubmitMesh(m_meshPair.second->GetRhiMeshHandle(), modelConstant);
 	}
 
 	void MeshComponent::Destroy()

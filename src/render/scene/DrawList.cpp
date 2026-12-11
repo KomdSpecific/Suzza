@@ -4,9 +4,9 @@
 
 namespace suz
 {
-	void DrawList::SubmitMesh(Mesh* TargetMesh, const ModelConstant& Constant)
+	void DrawList::SubmitMesh(RhiMeshHandle TargetMesh, const ModelConstant& Constant)
 	{
-		if (!TargetMesh)
+		if (!TargetMesh.IsValid())
 		{
 			SUZZA_LOG_ERROR("Mesh指针为空, 以丢弃本次提交!");
 			return;

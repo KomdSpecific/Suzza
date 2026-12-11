@@ -30,5 +30,15 @@ namespace suz
 
 		/* 渲染目标用的离屏 pass */
 		VkRenderPass sceneViewportRenderPass = VK_NULL_HANDLE;
+
+		/* 纹理插槽描述符集 */
+		VkDescriptorSet bindlessDescriptorSet = VK_NULL_HANDLE;
+
+		/* 管线句柄 */
+		VkPipelineLayout defaultPipelineLayout = VK_NULL_HANDLE;
+		VkPipeline defaultPipeline = VK_NULL_HANDLE;
+		VkPipeline gridPipeline = VK_NULL_HANDLE;
+		VkPipeline sceneViewportPipeline = VK_NULL_HANDLE;
+		VkPipeline sceneViewportGridPipeline = VK_NULL_HANDLE;
 	};
 }

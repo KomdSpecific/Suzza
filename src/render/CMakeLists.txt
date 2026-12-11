@@ -16,6 +16,8 @@ target_include_directories(Suzza_Render_Rhi INTERFACE
 target_link_libraries(Suzza_Render_Rhi INTERFACE
 	Suzza_Shared_Moudle
 	Suzza_Core_Moudle
+
+	Brocast_Delegate_Moudle
 )
 
 

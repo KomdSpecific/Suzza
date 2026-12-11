@@ -10,6 +10,8 @@ namespace suz
 {
 	struct RenderContext;
 
+	class IRenderDevice;
+
 	struct MeshHandle : public HandleBase
 	{
 		using HandleBase::HandleBase;
@@ -38,6 +40,7 @@ namespace suz
 		MeshResourceManager& operator=(const MeshResourceManager&) = delete;
 
 		RenderContext* m_renderContext = nullptr;
+		IRenderDevice* m_renderDevice = nullptr;
 	};
 
 

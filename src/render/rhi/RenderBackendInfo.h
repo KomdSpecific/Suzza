@@ -23,5 +23,12 @@ namespace suz
 		ERhiFormat swapChainFormat = ERhiFormat::RHI_UNDEFINED;
 		ERhiFormat depthImageFormat = ERhiFormat::RHI_UNDEFINED;
 		bool bDynamicRendering = false;
+
+		/* 不透明管线句柄, 只有渲染后端能解释 */
+		void* defaultPipelineLayout = nullptr;
+		void* defaultPipeline = nullptr;
+		void* gridPipeline = nullptr;
+		void* sceneViewportPipeline = nullptr;
+		void* sceneViewportGridPipeline = nullptr;
 	};
 }

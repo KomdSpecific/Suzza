@@ -38,10 +38,10 @@ namespace suz
 		);
 
 		/* 绑定记录命令缓冲区广播委托 */
-		RecordCommandBufferDelegate& delegate = InRender->GetScenePass()->GetRecordCommandBufferDelegate();
-		delegate.Bind([this](const VkCommandBuffer& CommandBuffer)
+		RecordCommandBufferDelegate& delegate = RenderDevice->GetRecordCommandBufferDelegate();
+		delegate.Bind([this](void* CommandBuffer)
 			{
-				this->RecordDrawCommandBuffer(CommandBuffer);
+				this->RecordDrawCommandBuffer(static_cast<VkCommandBuffer>(CommandBuffer));
 			});
 
 		m_sceneViewport.Init(RenderDevice, InRender, m_uiRender.get());

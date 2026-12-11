@@ -1,5 +1,6 @@
 #include "ModelResourceManager.h"
 #include "RenderContext.h"
+#include "RenderDevice.h"
 
 #include "debug/SuzzaLog.h"
 
@@ -26,7 +27,7 @@ namespace suz
 
 	MeshHandle MeshResourceManager::LoadMesh(const std::vector<Vertex>& Vertices, const std::vector<uint32>& Indices)
 	{
-		Mesh* mesh = new Mesh(Vertices, Indices, *m_renderContext);
+		Mesh* mesh = new Mesh(Vertices, Indices, m_renderDevice);
 		HandleBase base = Allocate(mesh);
 
 		return MeshHandle(base.index, base.generation);

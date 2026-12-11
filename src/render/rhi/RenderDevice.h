@@ -1,8 +1,12 @@
 #pragma once
 
 #include "RhiTypes.h"
+#include "RhiResource.h"
 #include "RenderBackendInfo.h"
 #include "UIVulkanImpl.h"
+#include "SingleDelegateDeclareMacro.h"
+
+DECLARE_SINGLE_DELEGATE_ONE_PARAM(RecordCommandBufferDelegate, void*)
 
 namespace suz
 {
@@ -21,6 +25,21 @@ namespace suz
 		virtual ERhiFormat GetDepthImageFormat() const = 0;
 
 		virtual void ReSetSwapChainExtent(const RhiExtent2D& Extent) = 0;
+
+#pragma endregion
+
+#pragma region RECORD_COMMANDBUFFER
+		virtual void BeginRecordCommandBuffer(void* CommandBuffer) = 0;
+		virtual void RecordPassCommandBuffer(
+			void* CommandBuffer,
+			const RenderTargetInfo& RenderInfo,
+			const ViewportConfig& Viewport,
+			const Vector<uint64>& DescriptorSets,
+			const Vector<DrawStageDesc>& Stages,
+			const ClearValue& ClearValue,
+			bool bDrawUI
+		) = 0;
+		virtual void EndRecordCommandBuffer(void* CommandBuffer) = 0;
 
 #pragma endregion
 
@@ -48,10 +67,27 @@ namespace suz
 
 #pragma endregion
 
+		/* ---- 网格 ---- */
+		virtual RhiMeshHandle CreateMesh(const MeshDesc& Desc) = 0;
+		virtual void DestroyMesh(const RhiMeshHandle& Handle) = 0;
+
+		/* ---- 纹理 ---- */
+		virtual RhiTextureHandle CreateTexture(const TextureDesc& Desc) = 0;
+		virtual void DestroyTexture(const RhiTextureHandle& Handle) = 0;
+		virtual void UpdateTextureSlots(const RhiTextureHandle& Handle, uint32 SlotIndex) = 0;
+
 		/* ----------- 同步 / 后端初始化期信息 ----------- */
 		virtual void WaitGPU() = 0;
+
 		virtual RenderBackendInfo GetRenderBackendInfo() = 0;
 
 		virtual void SetUIVulkanImpl(IUIVulkanImpl* UIVulkanImpl) = 0;
+
+	protected:
+		/* 命令缓冲区记录单播委托 */
+		RecordCommandBufferDelegate m_commandBufferDelegate;
+
+	public:
+		inline RecordCommandBufferDelegate& GetRecordCommandBufferDelegate() { return m_commandBufferDelegate; }
 	};
 }

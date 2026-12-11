@@ -11,10 +11,12 @@ namespace suz
 {
 	struct RenderContext;
 
+	class IRenderDevice;
+
 	class Material
 	{
 	public:
-		explicit Material(RenderContext& Context, const std::string& FilePath = "");
+		explicit Material(RenderContext* Context, IRenderDevice* RenderDevice, const std::string& FilePath = "");
 		~Material();
 
 		void Destroy();

@@ -1,14 +1,15 @@
 #include "Material.h"
 #include "RenderContext.h"
+#include "RenderDevice.h"
 #include "VulkanResourceManager.h"
 
 #include "debug/SuzzaLog.h"
 
 namespace suz
 {
-	Material::Material(RenderContext& Context, const std::string& FilePath)
+	Material::Material(RenderContext* Context, IRenderDevice* RenderDevice, const std::string& FilePath)
 	{
-		m_texture = std::make_unique<Texture>(Context);
+		m_texture = std::make_unique<Texture>(Context, RenderDevice);
 
 		m_texture->InitTexture(FilePath);
 	}

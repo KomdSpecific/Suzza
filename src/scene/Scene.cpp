@@ -1,5 +1,6 @@
 #include "Scene.h"
 #include "RenderContext.h"
+#include "RenderDevice.h"
 #include "Render.h"
 #include "InputManager.h"
 #include "ModelResourceManager.h"
@@ -12,9 +13,10 @@ namespace suz
 {
 	void CopyVertexDataStruct(std::vector<ModelVertexData> SrcData, std::vector<Vertex>& DstData);
 
-	void Scene::InitContext(RenderContext& Context, Render* InRender, InputManager* InInputManager)
+	void Scene::InitContext(RenderContext* Context, IRenderDevice* RenderDevice, Render* InRender, InputManager* InInputManager)
 	{
-		m_renderContext = &Context;
+		m_renderContext = Context;
+		m_renderDevice = RenderDevice;
 		m_render = InRender;
 		m_inputManager = InInputManager;
 	}
@@ -161,7 +163,7 @@ namespace suz
 
 			std::string texturePath = model.modelFolderPath + "/" + model.material.baseColorTexturePath;
 			/* 加载Material */
-			meshComponent->CreateMaterial(new Material(*m_renderContext, texturePath));
+			meshComponent->CreateMaterial(new Material(m_renderContext, m_renderDevice, texturePath));
 		}
 	}
 

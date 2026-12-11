@@ -7,6 +7,75 @@
 
 namespace suz
 {
+	struct ViewportConfigInfo
+	{
+		VkViewport viewport;
+		VkRect2D scissor;
+	};
+
+	struct VulkanMesh
+	{
+		VkBuffer vertexBuffer = VK_NULL_HANDLE;
+		VkDeviceMemory vertexBufferMemory = VK_NULL_HANDLE;
+
+		VkBuffer indexBuffer = VK_NULL_HANDLE;
+		VkDeviceMemory indexBufferMemory = VK_NULL_HANDLE;
+		uint32 indexCount = 0;
+
+		void Destroy(const VkDevice& Device);
+	};
+
+	/* 存储所有网格的指针 */
+	class VulkanMeshObjPool : public PointerPoolBase<VulkanMesh>
+	{
+	public:
+		VulkanMeshObjPool() = default;
+
+		RhiMeshHandle CreateMesh(VulkanMesh* MeshObj);
+		void DestroyMesh(const RhiMeshHandle& Handle);
+		bool CheckMeshValid(const RhiMeshHandle& Handle) const;
+		bool CheckHasMesh() const;
+
+		VulkanMesh* GetTargetMesh(const RhiMeshHandle& Handle);
+
+	private:
+		VulkanMeshObjPool(const VulkanMeshObjPool&) = delete;
+		VulkanMeshObjPool& operator=(const VulkanMeshObjPool&) = delete;
+	};
+
+
+
+	struct VulkanTexture
+	{
+		VkImage textureImage = VK_NULL_HANDLE;
+		VkDeviceMemory textureMemory = VK_NULL_HANDLE;
+		VkImageView textureImageView = VK_NULL_HANDLE;
+		VkDescriptorSet bindlessSlot = VK_NULL_HANDLE;
+
+		void Destroy(const VkDevice& Device);
+	};
+
+	/* 存储所有纹理指针 */
+	class VulkanTextureObjPool: public PointerPoolBase<VulkanTexture>
+	{
+	public:
+		VulkanTextureObjPool() = default;
+
+		RhiTextureHandle CreateTexture(VulkanTexture* TextureObj);
+		void DestoryTexture(const RhiTextureHandle& Handle);
+		bool CheckTextureValid(const RhiTextureHandle& Handle) const;
+		bool CheckHasTexture() const;
+
+		VulkanTexture* GetTargetTexture(const RhiTextureHandle& Handle);
+
+	private:
+		VulkanTextureObjPool(const VulkanTextureObjPool&) = delete;
+		VulkanTextureObjPool& operator=(const VulkanTextureObjPool&) = delete;
+	};
+
+
+
+	/* 存储所有离屏渲染目标的指针 */
 	class VulkanRenderTargetObjPool : public PointerPoolBase<VulkanRenderTarget>
 	{
 	public:
@@ -62,6 +131,21 @@ namespace suz
 
 #pragma endregion
 
+#pragma region RECORD_COMMANDBUFFER
+		void BeginRecordCommandBuffer(void* CommandBuffer) override;
+		void RecordPassCommandBuffer(
+			void* CommandBuffer,
+			const RenderTargetInfo& RenderInfo,
+			const ViewportConfig& Viewport,
+			const Vector<uint64>& DescriptorSets,
+			const Vector<DrawStageDesc>& Stages,
+			const ClearValue& ClearValue,
+			bool bDrawUI
+		) override;
+		void EndRecordCommandBuffer(void* CommandBuffer) override;
+
+#pragma endregion
+
 #pragma region SCENE_VIEWPORT
 		/* ----------------- 场景视口 ----------------- */
 		/* 重置所有渲染目标的宽高参数 */
@@ -87,15 +171,63 @@ namespace suz
 
 #pragma endregion
 
+		/* ---- 网格 ---- */
+		virtual RhiMeshHandle CreateMesh(const MeshDesc& Desc) override;
+		virtual void DestroyMesh(const RhiMeshHandle& Handle) override;
+
+		/* ---- 纹理 ---- */
+		virtual RhiTextureHandle CreateTexture(const TextureDesc& Desc) override;
+		virtual void DestroyTexture(const RhiTextureHandle& Handle) override;
+		virtual void UpdateTextureSlots(const RhiTextureHandle& Handle, uint32 SlotIndex) override;
+
 		/* ----------- 同步 / 后端初始化期信息 ----------- */
 		void WaitGPU() override;
 
 	private:
+		/* 转换图像布局到期望值 */
+		void TransitionImageLayout(const VkImage& Image, const VkFormat& Format, const VkImageLayout& OldLayout, const VkImageLayout& NewLayout);
+
+#pragma region SINGLE_TIME_COMMAND
+		VkCommandBuffer BeginSingleTimeCommands();
+		void EndSingleTimeCommands(const VkCommandBuffer& CommandBuffer);
+
+#pragma endregion
+
+#pragma region Copy
+		/* 复制缓冲区 */
+		void CopyBuffer(const VkBuffer& SrcBuffer, const VkBuffer& DstBuffer, const VkDeviceSize& BufferSize);
+		/* 复制缓冲区到图像 */
+		void CopyBufferToImage(const VkBuffer& SrcBuffer, const VkImage& DstImage, uint32 Width, uint32 Height);
+
+#pragma endregion
+
+		/* 创建特定的缓冲区
+		*  1. 缓冲区大小
+		*  2. 将要定义缓冲的数据(顶点缓冲或片段缓冲等)
+		*  3. 缓冲区内存类型的变量
+		*/
+		bool CreateBuffer(const VkDeviceSize& DeviceSize, const VkBufferUsageFlags& Usage, const VkMemoryPropertyFlags& Property, VkBuffer& OutBuffer, VkDeviceMemory& OutBufferMemory);
+
+#pragma region GEOMETRY_UPLOAD
+		void CreateVertexBuffer(const void* Vertices, VkDeviceSize DataSize, VkBuffer& VertexBuffer, VkDeviceMemory& VertexMemory);
+		void CreateIndexBuffer(const uint32* Indices, usize IndexNum, VkBuffer& IndexBuffer, VkDeviceMemory& IndexMemory);
+
+#pragma endregion
+
+		void UpdateBindlessDescriptor(const VkImageView& ImageView, const VkSampler& Sampler, uint32 SlotIndex);
+
+		Vector<VkClearValue> CreateClearValue(const ClearValue& ClearValue);
+		VkRenderPassBeginInfo CreateBeginRenderPass(const RenderTargetInfo& RenderConfig, const Vector<VkClearValue>& ClearValues);
+		ViewportConfigInfo CreateViewportConfig(const ViewportConfig& Viewport);
+
 		VulkanBackendContext m_backendContext{};
 		DeviceContext m_deviceContext{};
 
 		IUIVulkanImpl* m_uiVulkanImpl = nullptr;						// VulkanUI资源创建抽象实现
 		RenderBackendInfo m_backendInfo{};								// Rhi渲染抽象层信息
+
+		VulkanMeshObjPool m_meshObjPool = {};
+		VulkanTextureObjPool m_textureObjPool = {};
 		VulkanRenderTargetObjPool m_renderTargetPool = {};
 
 	public:

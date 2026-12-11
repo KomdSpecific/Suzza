@@ -2,6 +2,7 @@
 #include "Mesh.h"
 #include "ModelResourceManager.h"
 #include "RenderContext.h"
+#include "RenderDevice.h"
 #include "actor/PlayerController.h"
 #include "components/MeshComponent.h"
 #include "components/CameraComponent.h"
@@ -68,18 +69,19 @@ bool SuzzaApplication::Init()
 	suz::MeshResourceManager& meshManager = *GetScene()->GetRenderContext()->meshResourceManager;
 	suz::MaterialResourceManager& materialManager = *GetScene()->GetRenderContext()->materialResourceManager;
 
-	suz::RenderContext context = *GetScene()->GetRenderContext();
+	suz::RenderContext* context = GetScene()->GetRenderContext();
+	suz::IRenderDevice* renderDevice = GetScene()->GetRenderDevice();
 
 	/* 加载Mesh */
-	suz::Mesh* mesh = new suz::Mesh(vertices, indices, context);
+	suz::Mesh* mesh = new suz::Mesh(vertices, indices, renderDevice);
 	suz::MeshHandle meshHandle = meshManager.LoadMesh(mesh);
 	
 	/* 加载Material */
-	suz::Material* material1 = new suz::Material(context);
+	suz::Material* material1 = new suz::Material(context, renderDevice);
 	suz::MaterialHandle materialHandle1 = materialManager.LoadMaterial(material1);
 
 	//std::filesystem::path filePath = suz::FileSystem::GetAssetsFolder() / "textures" / "1275469.jpg";
-	suz::Material* material2 = new suz::Material(context);
+	suz::Material* material2 = new suz::Material(context, renderDevice);
 	suz::MaterialHandle materialHandle2 = materialManager.LoadMaterial(material2);
 
 

@@ -92,7 +92,7 @@ namespace suz
 		m_renderDevice->SetUIVulkanImpl(CreateUIVulkanImpl());
 #endif
 
-		m_suzzaApplication->GetScene()->InitContext(m_renderContext, m_render.get(), &m_mainWindow->GetInputManager());
+		m_suzzaApplication->GetScene()->InitContext(&m_renderContext, m_renderDevice.get(), m_render.get(), &m_mainWindow->GetInputManager());
 
 		return m_suzzaApplication->Init();
 	}
@@ -195,6 +195,16 @@ namespace suz
 
 		/* 设置场景视口通道 */
 		context.sceneViewportRenderPass = m_engineServices->vulkanResourceManager.GetSceneViewportRenderPass()->GetRenderPass();
+
+		/* 设置纹理插槽描述符集 */
+		context.bindlessDescriptorSet = m_engineServices->vulkanResourceManager.GetDescriptor()->GetBindlessDescriptorSets();
+
+		/* 设置渲染管线布局和渲染管线 */
+		context.defaultPipelineLayout = m_engineServices->vulkanResourceManager.GetPipelineLayout("DefaultScenePipelineLayout")->GetPipelineLayout();
+		context.defaultPipeline = m_engineServices->vulkanResourceManager.GetDefaultPipeline()->GetGraphicsPipeline();
+		context.gridPipeline = m_engineServices->vulkanResourceManager.GetGridPipeline()->GetGraphicsPipeline();
+		context.sceneViewportPipeline = m_engineServices->vulkanResourceManager.GetSceneViewportPipeline()->GetGraphicsPipeline();
+		context.sceneViewportGridPipeline = m_engineServices->vulkanResourceManager.GetSceneViewportGridPipeline()->GetGraphicsPipeline();
 
 		return context;
 	}

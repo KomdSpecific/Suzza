@@ -40,11 +40,12 @@ namespace suz
 	{
 		usize operator()(const PipelineKey& Key) const noexcept
 		{
+			std::hash<usize> hasher;
 			usize hash = std::hash<String>{}(Key.vertexShaderPath);
 			hash ^= std::hash<String>{}(Key.fragmentShaderPath) + 0x9e3779b97f4a7c15ull + (hash << 6) + (hash >> 2);
-			hash ^= reinterpret_cast<usize>(Key.renderPass) + 0x9e3779b97f4a7c15ull + (hash << 6) + (hash >> 2);
-			hash ^= reinterpret_cast<usize>(Key.pipelineLayout) + 0x9e3779b97f4a7c15ull + (hash << 6) + (hash >> 2);
-			hash ^= static_cast<usize>(Key.bGrid) + 0x9e3779b97f4a7c15ull + (hash << 6) + (hash >> 2);
+			hash ^= hasher(reinterpret_cast<usize>(Key.renderPass)) + 0x9e3779b97f4a7c15ull + (hash << 6) + (hash >> 2);
+			hash ^= hasher(reinterpret_cast<usize>(Key.pipelineLayout)) + 0x9e3779b97f4a7c15ull + (hash << 6) + (hash >> 2);
+			hash ^= hasher(static_cast<usize>(Key.bGrid) + 0x9e3779b97f4a7c15ull) + (hash << 6) + (hash >> 2);
 			return hash;
 		}
 	};

@@ -22,7 +22,7 @@ namespace suz
 	class IRenderDevice;
 
 	class FrameContext;
-	class ScenePass;
+	//class ScenePass;
 
 	class Render
 	{
@@ -30,7 +30,7 @@ namespace suz
 		Render(RenderContext& Context);
 		~Render();
 
-		void SubmitMesh(Mesh* TargetMesh, const ModelConstant& Constant);
+		void SubmitMesh(RhiMeshHandle TargetMesh, const ModelConstant& Constant);
 		void SubmitCameraViewport(const CameraViewportInfo& ViewportInfo);
 		void SubmitIlluminate(const IlluminateInfo& Illuminate);
 
@@ -86,9 +86,9 @@ namespace suz
 		IlluminateArrayInfo m_illuminateArrayInfo = {};
 
 		UniquePtr<FrameContext> m_frameContext = nullptr;
-		UniquePtr<ScenePass> m_scenePass = nullptr;
+		//UniquePtr<ScenePass> m_scenePass = nullptr;
 
 	public:
-		ScenePass* GetScenePass();
+		//ScenePass* GetScenePass();
 	};
 }
