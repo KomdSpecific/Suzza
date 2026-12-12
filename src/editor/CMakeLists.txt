@@ -6,6 +6,11 @@ set(CMAKE_CXX_STANDARD 20)
 project (Suzza_Editor_Moudle)
 
 
+# 主Cmake未开启编辑器
+if(NOT SUZZA_ENABLE_EDITOR)
+	return()
+endif()
+
 # ==================设置引擎主体源码==================
 file(GLOB_RECURSE EDITOR_SOURCES CONFIGURE_DEPENDS
 	"${CMAKE_CURRENT_SOURCE_DIR}/*.cpp"

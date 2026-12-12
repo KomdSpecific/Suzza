@@ -3,7 +3,6 @@
 namespace suz
 {
 	class IRenderDevice;
-	class VulkanResourceManager;
 	class MeshResourceManager;
 	class MaterialResourceManager;
 	class BindlessSlotsAllocator;
@@ -13,7 +12,6 @@ namespace suz
 	struct RenderContext
 	{
 		IRenderDevice* renderDevice = nullptr;
-		VulkanResourceManager* vulkanResourceManager = nullptr;
 
 		MeshResourceManager* meshResourceManager = nullptr;
 		MaterialResourceManager* materialResourceManager = nullptr;

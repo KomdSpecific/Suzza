@@ -2,6 +2,7 @@
 
 #include "MainWindow.h"
 #include "RenderContext.h"
+#include "RenderDeviceFactory.h"
 
 #include <memory>
 #include <chrono>
@@ -40,12 +41,13 @@ namespace suz
 		 int HEIGHT = 600;
 
 	private:
-		VulkanBackendContext CreateVulkanBackendContext();
+		bool InitEngineRenderDevice();
 		RenderContext CreateRenderContext();
 
+		/* 引擎渲染后端 */
+		ERenderBackend m_eRenderBackend = SUZZA_RENDER_BACKEND;
 		/* 引擎服务: 存放引擎的模型、纹理、插槽资源管理器, 反射系统等 */
 		std::unique_ptr<EngineServices> m_engineServices = nullptr;
-
 		/* 引擎窗口 */
 		std::unique_ptr<MainWindow> m_mainWindow = nullptr;
 		/* 游戏应用 */

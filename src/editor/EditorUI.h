@@ -15,6 +15,7 @@ namespace suz
 {
 	struct FieldInfo;
 	struct VulkanBackendContext;
+	struct RenderBackendInfo;
 
 	class Actor;
 	class Render;
@@ -28,7 +29,7 @@ namespace suz
 
 		void Init(
 			GLFWwindow* window,
-			const VulkanBackendContext& BackendContext,
+			const RenderBackendInfo& BackendInfo,
 			Render* InRender,
 			IRenderDevice* RenderDevice
 		);

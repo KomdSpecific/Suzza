@@ -4,7 +4,6 @@
 #include "InputManager.h"
 #include "math/Math.h"
 
-#define GLFW_INCLUDE_VULKAN
 #include <GLFW/glfw3.h>
 
 #include "debug/SuzzaLog.h"

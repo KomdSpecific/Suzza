@@ -22,7 +22,6 @@ target_link_libraries("${PROJECT_NAME}"
 	PUBLIC
 		glfw
 		glm
-		Vulkan::Vulkan
 
 		Suzza_Shared_Moudle
 		Suzza_Core_Moudle
@@ -34,17 +33,16 @@ target_link_libraries("${PROJECT_NAME}"
 		Suzza_Application
 		Suzza_Platform_Moudle						# 窗口平台模块
 		Suzza_Scene_Moudle							# 场景物体模块
-		Suzza_Editor_Moudle							# 编辑器模块
-		Suzza_UISurface_Moudle						# imgui实现模块
-		Suzza_Render_Vulkan							# Vulkan后端模块
-		Suzza_Vulkan_Core
+		Suzza_Surface_Backend						# imgui实现模块
+		Suzza_Render_Backend						# 渲染后端模块
 
 		Image_Loader_Moudle
 		Model_Loader_Moudle
 )
 
-if(PRODUCTION_BUILD)
+# 主Cmake开启编辑器
+if(SUZZA_ENABLE_EDITOR)
 	target_link_libraries("${PROJECT_NAME}" PRIVATE
-		Suzza_UISurface_Stub
+		Suzza_Editor_Moudle							# 编辑器模块
 	)
 endif()

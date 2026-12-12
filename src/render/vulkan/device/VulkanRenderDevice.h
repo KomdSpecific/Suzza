@@ -4,6 +4,7 @@
 #include "ObjectManagerBase.h"
 #include "VulkanRenderTarget.h"
 #include "VulkanBackendContext.h"
+#include "VulkanResourceManager.h"
 #include "FrameContext.h"
 
 namespace suz
@@ -113,14 +114,17 @@ namespace suz
 	};
 
 
+	struct RenderDeviceDesc;
 
-	class VulkanResourceManager;
-
-	/* 渲染目标抽象类实现, 负责保存渲染配置信息和管理离屏渲染对象(VulkanRenderTarget) */
+	/* 渲染目标抽象类实现, 负责保存渲染配置信息和管理离屏渲染对象(VulkanRenderTarget),
+	*  渲染层同样通过调用它进行渲染
+	*/
 	class VulkanRenderDevice : public IRenderDevice
 	{
 	public:
-		bool Init(const VulkanBackendContext& Context, VulkanResourceManager* Manager, IUIVulkanImpl* UIVulkanImpl = nullptr);
+		~VulkanRenderDevice() override;
+
+		bool Init(const RenderDeviceDesc& Desc, IUIVulkanImpl* UIVulkanImpl = nullptr);
 
 		const char* GetBackendName() const override { return "vulkan"; }
 
@@ -130,6 +134,9 @@ namespace suz
 		ERhiFormat GetSwapChainFormat() const override;
 		ERhiFormat GetDepthImageFormat() const override;
 
+		/* 通知后端窗口更改 */
+		void OnWindowResized(uint32 Width, uint32 Height) override;
+		/* 覆盖抽象设备缓存的交换链大小 */
 		void ReSetSwapChainExtent(const RhiExtent2D& Extent) override;
 
 #pragma endregion
@@ -209,6 +216,9 @@ namespace suz
 		void WaitGPU() override;
 
 	private:
+		VulkanBackendContext CreateVulkanBackendContext();
+		RenderBackendInfo CreateRenderBackendInfo(const VulkanBackendContext& Context);
+
 		/* 转换图像布局到期望值 */
 		void TransitionImageLayout(const VkImage& Image, const VkFormat& Format, const VkImageLayout& OldLayout, const VkImageLayout& NewLayout);
 
@@ -248,7 +258,8 @@ namespace suz
 		VulkanBackendContext m_backendContext{};
 		DeviceContext m_deviceContext{};
 
-		VulkanResourceManager* m_vulkanResourceManager = nullptr;
+		/* Vulkan资源管理器, 负责管理Vulkan的资源(交换链、管线、缓冲区等)生命周期 */
+		UniquePtr<VulkanResourceManager> m_vulkanResourceManager = nullptr;
 		IUIVulkanImpl* m_uiVulkanImpl = nullptr;						// VulkanUI资源创建抽象实现
 		RenderBackendInfo m_backendInfo{};								// Rhi渲染抽象层信息
 

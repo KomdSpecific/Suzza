@@ -1,6 +1,5 @@
 #pragma once
 
-#include "VulkanResourceManager.h"
 #include "ModelResourceManager.h"
 #include "ImageLoaderManager.h"
 #include "ModelLoaderManager.h"
@@ -10,8 +9,6 @@ namespace suz
 {
 	struct EngineServices
 	{
-		/* Vulkan资源管理器, 负责管理Vulkan的资源(交换链、管线、缓冲区等)生命周期 */
-		VulkanResourceManager vulkanResourceManager = {};
 		/* 网格资源管理器 */
 		MeshResourceManager meshResourceManager = {};
 		/* 材质资源管理器 */

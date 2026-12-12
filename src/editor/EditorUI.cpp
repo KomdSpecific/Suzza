@@ -21,19 +21,19 @@ namespace suz
 
 	void EditorUI::Init(
 		GLFWwindow* window,
-		const VulkanBackendContext& BackendContext,
+		const RenderBackendInfo& BackendInfo,
 		Render* InRender,
 		IRenderDevice* RenderDevice
 	)
 	{
 		m_uiVulkanImpl->Init(
 			window,
-			BackendContext.apiVersion,
-			BackendContext.instance,
-			BackendContext.physicalDevice, BackendContext.device,
-			BackendContext.graphicsQueueFamily, BackendContext.graphicsQueue,
-			BackendContext.mainRenderPass,
-			BackendContext.commandPool
+			BackendInfo.apiVersion,
+			static_cast<VkInstance>(BackendInfo.instance),
+			static_cast<VkPhysicalDevice>(BackendInfo.physicalDevice), static_cast<VkDevice>(BackendInfo.device),
+			BackendInfo.graphicsFamilyIndex, static_cast<VkQueue>(BackendInfo.graphicsQueue),
+			static_cast<VkRenderPass>(BackendInfo.mainRenderPass),
+			static_cast<VkCommandPool>(BackendInfo.commandPool)
 		);
 
 		/* 绑定记录命令缓冲区广播委托 */

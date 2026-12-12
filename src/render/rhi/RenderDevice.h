@@ -25,6 +25,9 @@ namespace suz
 		virtual ERhiFormat GetSwapChainFormat() const = 0;
 		virtual ERhiFormat GetDepthImageFormat() const = 0;
 
+		/* 通知后端窗口更改 */
+		virtual void OnWindowResized(uint32 Width, uint32 Height) = 0;
+		/* 覆盖抽象设备缓存的交换链大小 */
 		virtual void ReSetSwapChainExtent(const RhiExtent2D& Extent) = 0;
 
 #pragma endregion

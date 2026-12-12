@@ -3,8 +3,10 @@
 #include "file/Filesystem.h"
 #include "Render.h"
 #include "SuzzaApplication.h"
+#ifdef EDITOR
 #include "EditorUI.h"
-#include "VulkanRenderDevice.h"
+#endif
+#include "RenderDevice.h"
 
 #include "debug/SuzzaLog.h"
 
@@ -12,8 +14,6 @@
 
 namespace suz
 {
-	IUIVulkanImpl* CreateUIVulkanImpl();
-
 	Engine::Engine()
 		: m_engineServices(UniquePtr<EngineServices>(new EngineServices()))
 	{
@@ -36,28 +36,17 @@ namespace suz
 		m_mainWindow = std::make_unique<MainWindow>(WIDTH, HEIGHT, "Suzza Engine");
 		m_mainWindow->InitWindow();
 
-		/* Vulkan初始化 */
-		if (!m_engineServices->vulkanResourceManager.InitVulkan(m_mainWindow->GetMainWindow()))
-		{
-			SUZZA_LOG_ERROR("Vulkan资源初始化失败!");
-			return false;
-		}
-
 		/* 绑定窗口大小更改导致交换链重建委托 */
 		m_mainWindow->GetWindowSizeChangedDelegate().Bind([this](int Width, int Height)
 			{
-				if (SwapChain* swapChain = this->m_engineServices->vulkanResourceManager.GetSwapChain())
-				{
-					swapChain->EnableBufferResized();
-				}
-
 				/* 窗口大小更改立即更新抽象设备缓存的窗口大小, 交换链未重建 */
 				if (this->m_renderDevice)
 				{
-					m_renderDevice->ReSetSwapChainExtent({ static_cast<uint32>(Width),static_cast<uint32>(Height) });
+					m_renderDevice->OnWindowResized(static_cast<uint32>(Width), static_cast<uint32>(Height));
 				}
 			});
 
+		/* 缓存引擎层的资源服务 */
 		m_renderContext = CreateRenderContext();
 
 		/* 初始化网格和材质加载器 */
@@ -65,31 +54,25 @@ namespace suz
 		m_engineServices->materialResourceManager.Init(m_renderContext);
 
 		/* 渲染设备初始化 */
-		UniquePtr<VulkanRenderDevice> vulkanRenderDevice = UniquePtr<VulkanRenderDevice>(new VulkanRenderDevice());
-		VulkanBackendContext backendContext = CreateVulkanBackendContext();
-		if (!vulkanRenderDevice->Init(backendContext, &m_engineServices->vulkanResourceManager))
+		if (!InitEngineRenderDevice())
 		{
-			SUZZA_LOG_ERROR("渲染设备初始化失败!");
+			SUZZA_LOG_ERROR("渲染后端初始化失败!");
 			return false;
 		}
-		m_renderDevice = std::move(vulkanRenderDevice);
 
-		m_renderContext.renderDevice = m_renderDevice.get();       // 设备建好后再回填
-
+		m_renderContext.renderDevice = m_renderDevice.get();
 		/* 渲染每帧实例初始化 */
 		m_render = std::make_unique<Render>(&m_renderContext);
-
+		
 #ifdef EDITOR
 		m_editorUI = UniquePtr<EditorUI>(new EditorUI());
 		m_renderDevice->SetUIVulkanImpl(m_editorUI->GetUIVulkanImpl());
 		m_editorUI->Init(
 			m_mainWindow->GetMainWindow(),
-			backendContext,
+			m_renderDevice->GetRenderBackendInfo(),
 			m_render.get(),
 			m_renderDevice.get()
 		);
-#else
-		m_renderDevice->SetUIVulkanImpl(CreateUIVulkanImpl());
 #endif
 
 		m_suzzaApplication->GetScene()->InitContext(&m_renderContext, m_renderDevice.get(), m_render.get(), &m_mainWindow->GetInputManager());
@@ -132,7 +115,7 @@ namespace suz
 		}
 
 		/* 等待逻辑设备完成收尾操作 */
-		vkDeviceWaitIdle(m_engineServices->vulkanResourceManager.GetDevice()->GetDevice());
+		m_renderDevice->WaitGPU();
 	}
 
 	void Engine::Destroy()
@@ -156,64 +139,40 @@ namespace suz
 		m_engineServices->materialResourceManager.Destroy();
 		/* 图像Bindless插槽统一释放 */
 		m_engineServices->bindlessSlotsAllocator.Destroy();
-		/* 销毁离屏渲染设备 */
+		/* 销毁离屏渲染设备, Vulkan资源管理器也在其中 */
 		m_renderDevice.reset();
-		/* 调用Vulkan资源管理器统一销毁 */
-		m_engineServices->vulkanResourceManager.Destroy();
 
 		m_mainWindow->Destroy();
 	}
 
-	VulkanBackendContext Engine::CreateVulkanBackendContext()
+	bool Engine::InitEngineRenderDevice()
 	{
-		VulkanBackendContext context{};
-		context.instance = m_engineServices->vulkanResourceManager.GetVulkanInstance()->GetVulkanInstance();
+		RenderDeviceDesc desc{};
+		desc.enumBackend = m_eRenderBackend;
+		desc.windowHandle = m_mainWindow->GetMainWindow();
+		desc.width = WIDTH;
+		desc.height = HEIGHT;
 
-		/* 设备初始化 */
-		const DeviceContext& device = m_engineServices->vulkanResourceManager.GetDeviceContext();
-		context.physicalDevice = device.physicalDevice;
-		context.device = device.device;
-		context.graphicsQueue = device.graphicsQueue;
-		context.graphicsQueueFamily = device.graphicsFamilyIndex;
+#ifdef EDITOR
+		desc.bEditor = true;
 
-		context.commandPool = m_engineServices->vulkanResourceManager.GetCommandContext()->GetCommandPool();
+#endif
+		SUZZA_LOG_ERROR("当前渲染后端: ", ToString(m_eRenderBackend));
 
-		context.apiVersion = m_engineServices->vulkanResourceManager.API_VERSION;
-		context.imageCount = MAX_FRAMES_IN_FLIGHT;
-		context.frameCount = MAX_FRAMES_IN_FLIGHT;
+		m_renderDevice = UniquePtr<IRenderDevice>(std::move(CreateRenderDevice(desc)));
+		if (!m_renderDevice)
+		{
+			SUZZA_LOG_ERROR("渲染设备初始化失败!");
+			return false;
+		}
 
-		/* 交换链信息初始化 */
-		SwapChain* swapChain = m_engineServices->vulkanResourceManager.GetSwapChain();
-		context.swapchain = swapChain->GetSwapChain();
-		context.swapChainExtent = swapChain->GetSwapChainExtent();
-		context.swapChainFormat = swapChain->GetSwapChainFormat();
-		context.depthFormat = swapChain->GetDepthImageFormat();
-
-		/* 设置主渲染通道 */
-		context.mainRenderPass = m_engineServices->vulkanResourceManager.GetDefaultRenderPass()->GetRenderPass();
-		context.sampler = m_engineServices->vulkanResourceManager.GetTextureSampler()->GetTextureSampler();
-
-		/* 设置场景视口通道 */
-		context.sceneViewportRenderPass = m_engineServices->vulkanResourceManager.GetSceneViewportRenderPass()->GetRenderPass();
-
-		/* 设置纹理插槽描述符集 */
-		context.bindlessDescriptorSet = m_engineServices->vulkanResourceManager.GetDescriptor()->GetBindlessDescriptorSets();
-
-		/* 设置渲染管线布局和渲染管线 */
-		context.defaultPipelineLayout = m_engineServices->vulkanResourceManager.GetPipelineLayout("DefaultScenePipelineLayout")->GetPipelineLayout();
-		context.defaultPipeline = m_engineServices->vulkanResourceManager.GetDefaultPipeline()->GetGraphicsPipeline();
-		context.gridPipeline = m_engineServices->vulkanResourceManager.GetGridPipeline()->GetGraphicsPipeline();
-		context.sceneViewportPipeline = m_engineServices->vulkanResourceManager.GetSceneViewportPipeline()->GetGraphicsPipeline();
-		context.sceneViewportGridPipeline = m_engineServices->vulkanResourceManager.GetSceneViewportGridPipeline()->GetGraphicsPipeline();
-
-		return context;
+		return true;
 	}
 
 	RenderContext Engine::CreateRenderContext()
 	{
 		RenderContext context{};
 		context.renderDevice = nullptr;
-		context.vulkanResourceManager = &m_engineServices->vulkanResourceManager;
 		context.meshResourceManager = &m_engineServices->meshResourceManager;
 		context.materialResourceManager = &m_engineServices->materialResourceManager;
 		context.bindlessSlotsAllocator = &m_engineServices->bindlessSlotsAllocator;

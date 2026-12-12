@@ -1,5 +1,5 @@
 #include "VulkanRenderDevice.h"
-#include "VulkanResourceManager.h"
+#include "RenderDeviceFactory.h"
 #include "functionLibrary/VulkanFunctionLibrary.h"
 #include "UIVulkanImpl.h"
 #include "macros/DrawingConfigMacro.h"
@@ -297,59 +297,64 @@ namespace suz
 
 
 
-	bool VulkanRenderDevice::Init(const VulkanBackendContext& Context, VulkanResourceManager* Manager, IUIVulkanImpl* UIVulkanImpl)
+	VulkanRenderDevice::~VulkanRenderDevice()
 	{
-		if (Context.swapchain == VK_NULL_HANDLE)
+		/* 显式保证每帧上下文早于资源管理器销毁 */
+		m_frameContext.reset();
+
+		if (m_vulkanResourceManager)
+		{
+			m_vulkanResourceManager->Destroy();
+		}
+		m_vulkanResourceManager.reset();
+	}
+
+	bool VulkanRenderDevice::Init(const RenderDeviceDesc& Desc, IUIVulkanImpl* UIVulkanImpl)
+	{
+		if (Desc.enumBackend != ERenderBackend::VULKAN)
+		{
+			SUZZA_LOG_ERROR("VulkanRenderDevice 收到非后端请求!");
+			return false;
+		}
+
+		if (!Desc.windowHandle)
+		{
+			SUZZA_LOG_ERROR("窗口句柄为空!");
+			return false;
+		}
+
+		m_vulkanResourceManager = UniquePtr<VulkanResourceManager>(new VulkanResourceManager());
+		if (!m_vulkanResourceManager->InitVulkan(static_cast<GLFWwindow*>(Desc.windowHandle)))
+		{
+			SUZZA_LOG_ERROR("Vulkan初始化失败!");
+			return false;
+		}
+
+		/* 走原初始化路径 */
+		VulkanBackendContext context = CreateVulkanBackendContext();
+		if (context.swapchain == VK_NULL_HANDLE)
 			return false;
 
-		/* 设置交换链信息 */
-		m_backendInfo.swapChainExtent = { Context.swapChainExtent.width,Context.swapChainExtent.height };
-		m_backendInfo.swapChainFormat = VulkanRenderTarget::ConvertVulkanToRhiFormat(Context.swapChainFormat);
-		m_backendInfo.depthImageFormat = VulkanRenderTarget::ConvertVulkanToRhiFormat(Context.depthFormat);
-
-		/* 设置Vulkan后端信息 */
-		m_backendInfo.backendName = "vulkan";
-		m_backendInfo.instance = Context.instance;
-
-		m_backendInfo.physicalDevice = Context.physicalDevice;
-		m_backendInfo.device = Context.device;
-		m_backendInfo.graphicsQueue = Context.graphicsQueue;
-
-		m_backendInfo.mainRenderPass = Context.mainRenderPass;
-		m_backendInfo.commandPool = Context.commandPool;
-		m_backendInfo.apiVersion = Context.apiVersion;
-
-		m_backendInfo.imageCount = Context.imageCount;
-
-		m_backendInfo.bDynamicRendering = false;
-
-		/* 填入不透明管线 */
-		m_backendInfo.defaultPipelineLayout = Context.defaultPipelineLayout;
-		m_backendInfo.defaultPipeline = Context.defaultPipeline;
-		m_backendInfo.gridPipeline = Context.gridPipeline;
-		m_backendInfo.sceneViewportPipeline = Context.sceneViewportPipeline;
-		m_backendInfo.sceneViewportGridPipeline = Context.sceneViewportGridPipeline;
+		m_backendInfo = CreateRenderBackendInfo(context);
 
 		/* 缓存渲染后端原信息 */
-		m_backendContext = Context;
+		m_backendContext = context;
 
 		/* 初始化构建设备上下文 */
-		m_deviceContext.device = Context.device;
-		m_deviceContext.physicalDevice = Context.physicalDevice;
-		m_deviceContext.graphicsQueue = Context.graphicsQueue;
-		m_deviceContext.graphicsFamilyIndex = Context.graphicsQueueFamily;
+		m_deviceContext.device = context.device;
+		m_deviceContext.physicalDevice = context.physicalDevice;
+		m_deviceContext.graphicsQueue = context.graphicsQueue;
+		m_deviceContext.graphicsFamilyIndex = context.graphicsQueueFamily;
 
-#ifdef EDITOR
 		/* 初始化UI的Vulkan专属实现 */
 		m_uiVulkanImpl = UIVulkanImpl;
-#endif
 
-		m_vulkanResourceManager = Manager;
+		/* 初始化每帧上下文 */
 		m_frameContext = UniquePtr<FrameContext>(new FrameContext(
-			Manager->GetDevice(),
-			Manager->GetSwapChain(),
-			Manager->GetCommandContext(),
-			Manager->GetSyncObject()));
+			m_vulkanResourceManager->GetDevice(),
+			m_vulkanResourceManager->GetSwapChain(),
+			m_vulkanResourceManager->GetCommandContext(),
+			m_vulkanResourceManager->GetSyncObject()));
 
 		return true;
 	}
@@ -368,6 +373,19 @@ namespace suz
 	ERhiFormat VulkanRenderDevice::GetDepthImageFormat() const
 	{
 		return m_backendInfo.depthImageFormat;
+	}
+
+	void VulkanRenderDevice::OnWindowResized(uint32 Width, uint32 Height)
+	{
+		if (m_vulkanResourceManager)
+		{
+			if (SwapChain* swapChain = m_vulkanResourceManager->GetSwapChain())
+			{
+				swapChain->EnableBufferResized();
+			}
+		}
+
+		ReSetSwapChainExtent({ Width,Height });
 	}
 
 	void VulkanRenderDevice::ReSetSwapChainExtent(const RhiExtent2D& Extent)
@@ -783,6 +801,87 @@ namespace suz
 	void VulkanRenderDevice::WaitGPU()
 	{
 		vkDeviceWaitIdle(m_deviceContext.device);
+	}
+
+	VulkanBackendContext VulkanRenderDevice::CreateVulkanBackendContext()
+	{
+		VulkanBackendContext context{};
+		context.instance = m_vulkanResourceManager->GetVulkanInstance()->GetVulkanInstance();
+
+		/* 设备初始化 */
+		const DeviceContext& device = m_vulkanResourceManager->GetDeviceContext();
+		context.physicalDevice = device.physicalDevice;
+		context.device = device.device;
+		context.graphicsQueue = device.graphicsQueue;
+		context.graphicsQueueFamily = device.graphicsFamilyIndex;
+
+		context.commandPool = m_vulkanResourceManager->GetCommandContext()->GetCommandPool();
+
+		context.apiVersion = m_vulkanResourceManager->API_VERSION;
+		context.imageCount = MAX_FRAMES_IN_FLIGHT;
+		context.frameCount = MAX_FRAMES_IN_FLIGHT;
+
+		/* 交换链信息初始化 */
+		SwapChain* swapChain = m_vulkanResourceManager->GetSwapChain();
+		context.swapchain = swapChain->GetSwapChain();
+		context.swapChainExtent = swapChain->GetSwapChainExtent();
+		context.swapChainFormat = swapChain->GetSwapChainFormat();
+		context.depthFormat = swapChain->GetDepthImageFormat();
+
+		/* 设置主渲染通道 */
+		context.mainRenderPass = m_vulkanResourceManager->GetDefaultRenderPass()->GetRenderPass();
+		context.sampler = m_vulkanResourceManager->GetTextureSampler()->GetTextureSampler();
+
+		/* 设置场景视口通道 */
+		context.sceneViewportRenderPass = m_vulkanResourceManager->GetSceneViewportRenderPass()->GetRenderPass();
+
+		/* 设置纹理插槽描述符集 */
+		context.bindlessDescriptorSet = m_vulkanResourceManager->GetDescriptor()->GetBindlessDescriptorSets();
+
+		/* 设置渲染管线布局和渲染管线 */
+		context.defaultPipelineLayout = m_vulkanResourceManager->GetPipelineLayout("DefaultScenePipelineLayout")->GetPipelineLayout();
+		context.defaultPipeline = m_vulkanResourceManager->GetDefaultPipeline()->GetGraphicsPipeline();
+		context.gridPipeline = m_vulkanResourceManager->GetGridPipeline()->GetGraphicsPipeline();
+		context.sceneViewportPipeline = m_vulkanResourceManager->GetSceneViewportPipeline()->GetGraphicsPipeline();
+		context.sceneViewportGridPipeline = m_vulkanResourceManager->GetSceneViewportGridPipeline()->GetGraphicsPipeline();
+
+		return context;
+	}
+
+	RenderBackendInfo VulkanRenderDevice::CreateRenderBackendInfo(const VulkanBackendContext& Context)
+	{
+		RenderBackendInfo backendInfo{};
+
+		/* 设置交换链信息 */
+		backendInfo.swapChainExtent = { Context.swapChainExtent.width,Context.swapChainExtent.height };
+		backendInfo.swapChainFormat = VulkanRenderTarget::ConvertVulkanToRhiFormat(Context.swapChainFormat);
+		backendInfo.depthImageFormat = VulkanRenderTarget::ConvertVulkanToRhiFormat(Context.depthFormat);
+
+		/* 设置Vulkan后端信息 */
+		backendInfo.backendName = "vulkan";
+		backendInfo.instance = Context.instance;
+
+		backendInfo.physicalDevice = Context.physicalDevice;
+		backendInfo.device = Context.device;
+		backendInfo.graphicsFamilyIndex = Context.graphicsQueueFamily;
+		backendInfo.graphicsQueue = Context.graphicsQueue;
+
+		backendInfo.mainRenderPass = Context.mainRenderPass;
+		backendInfo.commandPool = Context.commandPool;
+		backendInfo.apiVersion = Context.apiVersion;
+
+		backendInfo.imageCount = Context.imageCount;
+
+		backendInfo.bDynamicRendering = false;
+
+		/* 填入不透明管线 */
+		backendInfo.defaultPipelineLayout = Context.defaultPipelineLayout;
+		backendInfo.defaultPipeline = Context.defaultPipeline;
+		backendInfo.gridPipeline = Context.gridPipeline;
+		backendInfo.sceneViewportPipeline = Context.sceneViewportPipeline;
+		backendInfo.sceneViewportGridPipeline = Context.sceneViewportGridPipeline;
+
+		return backendInfo;
 	}
 
 	void VulkanRenderDevice::TransitionImageLayout(const VkImage& Image, const VkFormat& Format, const VkImageLayout& OldLayout, const VkImageLayout& NewLayout)

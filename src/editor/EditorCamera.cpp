@@ -1,3 +1,5 @@
+#ifdef EDITOR
+
 #include "EditorCamera.h"
 #include "Render.h"
 #include "math/Math.h"
@@ -78,3 +80,4 @@ namespace suz
 		m_render->SubmitCameraViewport(viewportInfo);
 	}
 }
+#endif

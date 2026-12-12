@@ -21,7 +21,6 @@ target_include_directories("${PROJECT_NAME}" PUBLIC
 target_link_libraries("${PROJECT_NAME}" PUBLIC
 	glfw
 	glm
-	Vulkan::Vulkan
 	Suzza_Shared_Moudle
 	Suzza_Core_Moudle
 	Brocast_Delegate_Moudle

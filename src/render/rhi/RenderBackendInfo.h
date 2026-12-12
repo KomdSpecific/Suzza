@@ -4,6 +4,35 @@
 
 namespace suz
 {
+	enum class ERenderBackend : uint8
+	{
+		VULKAN = 0,
+		D3D12 = 1,
+		COUNT
+	};
+
+	inline const char* ToString(ERenderBackend Backend)
+	{
+		switch (Backend)
+		{
+		case suz::ERenderBackend::VULKAN:
+			return "VULKAN";
+
+		case suz::ERenderBackend::D3D12:
+			return "D3D12";
+
+		default:
+			return "UNKNOWN";
+		}
+	}
+
+	/* 编译期默认后端 */
+#ifdef SUZZA_BACKEND_D3D12
+#define SUZZA_RENDER_BACKEND ERenderBackend::D3D12
+#else
+#define SUZZA_RENDER_BACKEND ERenderBackend::VULKAN
+#endif
+
 	struct RenderBackendInfo
 	{
 		const char* backendName = "None";
@@ -12,6 +41,7 @@ namespace suz
 		void* instance = nullptr;
 		void* physicalDevice = nullptr;
 		void* device = nullptr;
+		uint32 graphicsFamilyIndex = 0;
 		void* graphicsQueue = nullptr;
 
 		/* ImGui 后端初始化资源 */
