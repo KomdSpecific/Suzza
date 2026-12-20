@@ -9,7 +9,6 @@
 #if PRODUCTION_BUILD == 0
 
 #include <string>
-#include <iostream>
 
 #define SUZZA_LOG_INFO(...) suz::SuzzaLogger::SuzLogInfo(__VA_ARGS__)
 #define SUZZA_LOG_WARN(...) suz::SuzzaLogger::SuzLogWarn(__VA_ARGS__)

@@ -14,7 +14,7 @@ set(PRODUCTION_BUILD OFF CACHE BOOL "Make this a production build")
 # 开启compile_commands.json生成
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON CACHE INTERNAL "Generate compile_commands.json")
 # 通过修改 SUZZA_RENDER_BACKEND 以切换渲染后端
-set(SUZZA_RENDER_BACKEND "VULKAN" CACHE STRING "渲染后端: VULKAN | D3D12")
+set(SUZZA_RENDER_BACKEND "D3D12" CACHE STRING "渲染后端: VULKAN | D3D12")
 
 
 # ---------------------- 渲染后端选择 ----------------------
@@ -175,9 +175,31 @@ if(SUZZA_BACKEND_VULKAN)
 	    DEPENDS ${SHADER_SPV_FILES}
 	)
 elseif(SUZZA_BACKEND_D3D12)
-# TODO: D3D12 阶段当前先给一个空 shaders 目标, 让 add_dependencies 不用改
-	add_custom_target(shaders ALL)
-	message(STATUS "后端 ${SUZZA_RENDER_BACKEND}: 跳过 Vulkan 着色器编译")
+	# 着色器源文件列表
+	set(D3D12_SHADER_SOURCES
+	    "shaders/d3d12/triangle.hlsl"
+	)
+	set(D3D12_SHADER_FILES "")
+
+	foreach(shader ${D3D12_SHADER_SOURCES})
+	    # 获取文件名
+	    get_filename_component(shader_name ${shader} NAME)
+	    set(dst_file ${SHADER_OUTPUT_DIR}/${shader_name})
+
+		add_custom_command(
+			OUTPUT ${dst_file}
+			COMMAND ${CMAKE_COMMAND} -E copy_if_different
+				"${CMAKE_CURRENT_SOURCE_DIR}/${shader}"
+				"${dst_file}"
+			DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/${shader}"
+			COMMENT "Copying D3D12 shader ${shader_name}"
+			VERBATIM
+		)
+		list(APPEND D3D12_SHADER_FILES ${dst_file})
+	endforeach()
+	
+	# 自定义目标，触发着色器编译
+	add_custom_target(shaders ALL DEPENDS ${D3D12_SHADER_FILES})
 endif()
 # -------------------------------------------------------------
 

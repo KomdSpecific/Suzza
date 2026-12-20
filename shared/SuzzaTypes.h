@@ -19,7 +19,7 @@ namespace suz
 	using int32 = std::int32_t;
 	using uint32 = std::uint32_t;
 	using int64 = std::int64_t;
-	using uint64 = std::uint64_t;
+	using uint64 = unsigned long long;
 
 	using byte = std::uint8_t;
 	using usize = size_t;
@@ -27,6 +27,7 @@ namespace suz
 	using uintptr = std::uintptr_t;
 
 	using String = std::string;
+	using WString = std::wstring;
 
 	template<typename T>
 	using Vector = std::vector<T>;

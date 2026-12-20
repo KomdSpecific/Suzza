@@ -12,7 +12,7 @@ namespace suz
 	{
 		if (Desc.enumBackend != ERenderBackend::VULKAN)
 		{
-			SUZZA_LOG_ERROR("当前构建不含 %s 后端!", ToString(Desc.enumBackend));
+			SUZZA_LOG_ERROR("当前构建不含 ", ToString(Desc.enumBackend), " 后端!");
 			return nullptr;
 		}
 
@@ -20,6 +20,7 @@ namespace suz
 		if (!vkRenderDevice->Init(Desc))
 		{
 			SUZZA_LOG_ERROR("Vulkan设备后端初始化失败!");
+			delete vkRenderDevice;
 			return nullptr;
 		}
 

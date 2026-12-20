@@ -263,6 +263,8 @@ namespace suz
 		if (vkCreateGraphicsPipelines(Spec.deviceContext.device, VK_NULL_HANDLE, 1, &graphicsPipelineInfo, nullptr, &m_graphicsPipeline) != VK_SUCCESS)
 		{
 			SUZZA_LOG_ERROR("创建图形管线对象失败!");
+			vkDestroyShaderModule(Spec.deviceContext.device, Spec.vertShaderMoudle, nullptr);
+			vkDestroyShaderModule(Spec.deviceContext.device, Spec.fragShaderMoudle, nullptr);
 			return false;
 		}
 

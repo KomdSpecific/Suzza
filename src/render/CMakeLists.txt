@@ -40,7 +40,7 @@ target_link_libraries(Suzza_Render_Scene PUBLIC
 	Image_Loader_Moudle
 	Model_Loader_Moudle
 )
-# ============ 按后端分发 ============
+# ============ 选择后端关键逻辑: 按后端分发 ============
 if(SUZZA_BACKEND_VULKAN)
 	add_subdirectory(vulkan)
 elseif(SUZZA_BACKEND_D3D12)
