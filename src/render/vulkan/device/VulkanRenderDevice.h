@@ -219,37 +219,11 @@ namespace suz
 		VulkanBackendContext CreateVulkanBackendContext();
 		RenderBackendInfo CreateRenderBackendInfo(const VulkanBackendContext& Context);
 
-		/* 转换图像布局到期望值 */
-		void TransitionImageLayout(const VkImage& Image, const VkFormat& Format, const VkImageLayout& OldLayout, const VkImageLayout& NewLayout);
-
-#pragma region SINGLE_TIME_COMMAND
-		VkCommandBuffer BeginSingleTimeCommands();
-		void EndSingleTimeCommands(const VkCommandBuffer& CommandBuffer);
-
-#pragma endregion
-
-#pragma region Copy
-		/* 复制缓冲区 */
-		void CopyBuffer(const VkBuffer& SrcBuffer, const VkBuffer& DstBuffer, const VkDeviceSize& BufferSize);
-		/* 复制缓冲区到图像 */
-		void CopyBufferToImage(const VkBuffer& SrcBuffer, const VkImage& DstImage, uint32 Width, uint32 Height);
-
-#pragma endregion
-
-		/* 创建特定的缓冲区
-		*  1. 缓冲区大小
-		*  2. 将要定义缓冲的数据(顶点缓冲或片段缓冲等)
-		*  3. 缓冲区内存类型的变量
-		*/
-		bool CreateBuffer(const VkDeviceSize& DeviceSize, const VkBufferUsageFlags& Usage, const VkMemoryPropertyFlags& Property, VkBuffer& OutBuffer, VkDeviceMemory& OutBufferMemory);
-
 #pragma region GEOMETRY_UPLOAD
 		void CreateVertexBuffer(const void* Vertices, VkDeviceSize DataSize, VkBuffer& VertexBuffer, VkDeviceMemory& VertexMemory);
 		void CreateIndexBuffer(const uint32* Indices, usize IndexNum, VkBuffer& IndexBuffer, VkDeviceMemory& IndexMemory);
 
 #pragma endregion
-
-		void UpdateBindlessDescriptor(const VkImageView& ImageView, const VkSampler& Sampler, uint32 SlotIndex);
 
 		Vector<VkClearValue> CreateClearValue(const ClearValue& ClearValue);
 		VkRenderPassBeginInfo CreateBeginRenderPass(const RenderTargetInfo& RenderConfig, const Vector<VkClearValue>& ClearValues);
