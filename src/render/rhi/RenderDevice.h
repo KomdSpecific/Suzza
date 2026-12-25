@@ -96,8 +96,8 @@ namespace suz
 		virtual uint64 GetCurrentLightDescriptorSet() = 0;
 		virtual uint64 GetBindlessDescriptorSets() = 0;
 
-		virtual void* GetCameraUniformBuffersMapped() = 0;
-		virtual void* GetLightUniformBuffersMapped() = 0;
+		virtual void UpdateCameraUniformBuffer(CameraViewportInfo& CameraInfo) = 0;
+		virtual void UpdateLightUniformBuffer(IlluminateArrayInfo& Illuminate) = 0;
 
 		virtual void* GetCurrentFrameBuffer() = 0;
 		virtual void* GetCurrentCommandBuffer() = 0;

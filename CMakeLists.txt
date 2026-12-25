@@ -14,7 +14,7 @@ set(PRODUCTION_BUILD OFF CACHE BOOL "Make this a production build")
 # 开启compile_commands.json生成
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON CACHE INTERNAL "Generate compile_commands.json")
 # 通过修改 SUZZA_RENDER_BACKEND 以切换渲染后端
-set(SUZZA_RENDER_BACKEND "D3D12" CACHE STRING "渲染后端: VULKAN | D3D12")
+set(SUZZA_RENDER_BACKEND "VULKAN" CACHE STRING "渲染后端: VULKAN | D3D12")
 
 
 # ---------------------- 渲染后端选择 ----------------------
@@ -178,6 +178,7 @@ elseif(SUZZA_BACKEND_D3D12)
 	# 着色器源文件列表
 	set(D3D12_SHADER_SOURCES
 	    "shaders/d3d12/triangle.hlsl"
+	    "shaders/d3d12/mesh.hlsl"
 	)
 	set(D3D12_SHADER_FILES "")
 

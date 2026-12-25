@@ -25,6 +25,13 @@ namespace suz
 
 	void D3D12CommandContext::Destroy()
 	{
+		if (m_uploadFenceEvent)
+		{
+			CloseHandle(m_uploadFenceEvent);
+			m_uploadFenceEvent = nullptr;
+		}
+		m_uploadFence.Reset();
+
 		if (m_fenceEvent)
 		{
 			CloseHandle(m_fenceEvent);
@@ -34,11 +41,18 @@ namespace suz
 		
 		for (auto& graphicsList : m_graphicsCommandList)
 		{
+			if (!graphicsList) continue;
 			graphicsList.Reset();
 		}
 		for (auto& command : m_commandAllocator)
 		{
+			if (!command) continue;
 			command.Reset();
+		}
+
+		if (m_uploadCommandAllocator)
+		{
+			m_uploadCommandAllocator.Reset();
 		}
 	}
 
@@ -104,6 +118,59 @@ namespace suz
 		return value;
 	}
 
+	ID3D12GraphicsCommandList* D3D12CommandContext::BeginSingleGraphicsCommandList()
+	{
+		if (FAILED(m_uploadCommandAllocator->Reset()))
+		{
+			SUZZA_LOG_ERROR("重置一次性命令分配器失败!");
+			return nullptr;
+		}
+
+		ID3D12GraphicsCommandList* commandList = nullptr;
+		if (FAILED(m_deviceContext.device->CreateCommandList(0, D3D12_COMMAND_LIST_TYPE_DIRECT,
+			m_uploadCommandAllocator.Get(), nullptr, IID_PPV_ARGS(&commandList))))
+		{
+			SUZZA_LOG_ERROR("创建一次性图形命令列表失败!");
+			return nullptr;
+		}
+
+		return commandList;
+	}
+
+	void D3D12CommandContext::EndSingleGraphicsCommandList(ID3D12GraphicsCommandList* CommandList)
+	{
+		if (!CommandList)
+			return;
+
+		if (FAILED(CommandList->Close()))
+		{
+			SUZZA_LOG_ERROR("关闭一次性图形命令列表失败!");
+			CommandList->Release();
+			return;
+		}
+
+		/* 提交命令列表 */
+		ID3D12CommandList* commandLists[] = { CommandList };
+		m_deviceContext.directQueue->ExecuteCommandLists(1, commandLists);
+
+		const uint64 value = ++m_nextUploadFenceValue;
+		if (FAILED(m_deviceContext.directQueue->Signal(m_uploadFence.Get(), value)))
+		{
+			SUZZA_LOG_ERROR("队列发送围栏信号值失败!");
+			CommandList->Release();
+			return;
+		}
+
+		if (!IsFenceDone(m_uploadFence->GetCompletedValue(), value))
+		{
+			m_uploadFence->SetEventOnCompletion(value, m_uploadFenceEvent);
+			WaitForSingleObject(m_uploadFenceEvent, INFINITE);
+		}
+
+		/* 释放图形命令列表 */
+		CommandList->Release();
+	}
+
 	bool D3D12CommandContext::CreateCommandAllocator()
 	{
 		/* 创建命令分配器(每帧分配一个) */
@@ -114,6 +181,12 @@ namespace suz
 				SUZZA_LOG_ERROR("创建命令分配器失败!");
 				return false;
 			}
+		}
+
+		if (FAILED(m_deviceContext.device->CreateCommandAllocator(D3D12_COMMAND_LIST_TYPE_DIRECT, IID_PPV_ARGS(&m_uploadCommandAllocator))))
+		{
+			SUZZA_LOG_ERROR("创建加载资源专属命令分配器失败!");
+			return false;
 		}
 
 		return true;
@@ -138,13 +211,13 @@ namespace suz
 
 	bool D3D12CommandContext::CreateFence()
 	{
-		/* 创建围栏并设定初始值为0 */
+		/* 创建主渲染默认围栏并设定初始值为0 */
 		if (FAILED(m_deviceContext.device->CreateFence(0, D3D12_FENCE_FLAG_NONE, IID_PPV_ARGS(&m_fence))))
 		{
 			SUZZA_LOG_ERROR("创建围栏失败!");
 			return false;
 		}
-		if ((m_fenceEvent = CreateEvent(nullptr, FALSE, FALSE, nullptr)) == nullptr)
+		if ((m_fenceEvent = CreateEventEx(nullptr, nullptr, FALSE, EVENT_ALL_ACCESS)) == nullptr)
 		{
 			SUZZA_LOG_ERROR("创建事件失败!");
 			return false;
@@ -152,6 +225,20 @@ namespace suz
 
 		memset(m_fenceValues.data(), NO_WORKING_FENCE_VALUE, sizeof(uint64) * m_fenceValues.size());
 		m_fenceNextValue = 0;
+
+		/* 创建加载资源专属围栏并设定初始值为0 */
+		if (FAILED(m_deviceContext.device->CreateFence(0, D3D12_FENCE_FLAG_NONE, IID_PPV_ARGS(&m_uploadFence))))
+		{
+			SUZZA_LOG_ERROR("创建围栏失败!");
+			return false;
+		}
+		if ((m_uploadFenceEvent = CreateEventEx(nullptr, nullptr, FALSE, EVENT_ALL_ACCESS)) == nullptr)
+		{
+			SUZZA_LOG_ERROR("创建事件失败!");
+			return false;
+		}
+
+		m_nextUploadFenceValue = 0;
 
 		return true;
 	}

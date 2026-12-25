@@ -778,14 +778,25 @@ namespace suz
 		return reinterpret_cast<uint64>(m_vulkanResourceManager->GetDescriptor()->GetBindlessDescriptorSets());
 	}
 
-	void* VulkanRenderDevice::GetCameraUniformBuffersMapped()
+	void VulkanRenderDevice::UpdateCameraUniformBuffer(CameraViewportInfo& CameraInfo)
 	{
-		return m_vulkanResourceManager->GetBufferContext()->GetCameraUniformBuffersMapped()[GetFrameIndex()];
+		CameraInfo.projectionMatrix[1][1] *= -1.0f;
+		/* 将摄像机数据传入映射内存 */
+		memcpy(
+			m_vulkanResourceManager->GetBufferContext()->GetCameraUniformBuffersMapped()[GetFrameIndex()],
+			&CameraInfo,
+			sizeof(CameraInfo)
+		);
 	}
 
-	void* VulkanRenderDevice::GetLightUniformBuffersMapped()
+	void VulkanRenderDevice::UpdateLightUniformBuffer(IlluminateArrayInfo& Illuminate)
 	{
-		return m_vulkanResourceManager->GetBufferContext()->GetLightUniformBuffersMapped()[GetFrameIndex()];
+		/* 将光照数据传入映射内存 */
+		memcpy(
+			m_vulkanResourceManager->GetBufferContext()->GetLightUniformBuffersMapped()[GetFrameIndex()],
+			&Illuminate,
+			sizeof(Illuminate)
+		);
 	}
 
 	void* VulkanRenderDevice::GetCurrentFrameBuffer()

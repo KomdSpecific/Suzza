@@ -28,6 +28,12 @@ namespace suz
 
 		uint64 SignalFence(ID3D12CommandQueue* CommandQueue, uint32 Index);
 
+#pragma region SINGLE_COMMANDLIST
+		ID3D12GraphicsCommandList* BeginSingleGraphicsCommandList();
+		void EndSingleGraphicsCommandList(ID3D12GraphicsCommandList* CommandList);
+
+#pragma endregion
+
 	private:
 		bool CreateCommandAllocator();
 		bool CreateGraphicsCommandList();
@@ -44,6 +50,12 @@ namespace suz
 		HANDLE m_fenceEvent = nullptr;
 		Array<uint64, MAX_FRAMES_IN_FLIGHT> m_fenceValues{};
 		uint64 m_fenceNextValue = 0;
+
+		ComRef<ID3D12CommandAllocator> m_uploadCommandAllocator = nullptr;				// 加载资源专属命令分配器
+		/* 加载资源专属围栏和事件 */
+		ComRef<ID3D12Fence> m_uploadFence = nullptr;
+		HANDLE m_uploadFenceEvent = nullptr;
+		uint64 m_nextUploadFenceValue = 0;
 
 	public:
 		inline bool ReSetCurrentCommandAllocator(uint32 Index) { return SUCCEEDED(m_commandAllocator[Index]->Reset()); }

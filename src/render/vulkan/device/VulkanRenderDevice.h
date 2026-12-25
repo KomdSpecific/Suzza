@@ -206,8 +206,8 @@ namespace suz
 		uint64 GetCurrentLightDescriptorSet() override;
 		uint64 GetBindlessDescriptorSets() override;
 
-		void* GetCameraUniformBuffersMapped() override;
-		void* GetLightUniformBuffersMapped() override;
+		void UpdateCameraUniformBuffer(CameraViewportInfo& CameraInfo) override;
+		void UpdateLightUniformBuffer(IlluminateArrayInfo& Illuminate) override;
 
 		void* GetCurrentFrameBuffer() override;
 		void* GetCurrentCommandBuffer() override;

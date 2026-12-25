@@ -274,19 +274,13 @@ namespace suz
 	void Render::UpdateModelTransform()
 	{
 		/* 将摄像机数据传入映射内存 */
-		memcpy(
-			m_renderDevice->GetCameraUniformBuffersMapped(),
-			&m_cameraViewportInfo,
-			sizeof(m_cameraViewportInfo));
+		m_renderDevice->UpdateCameraUniformBuffer(m_cameraViewportInfo);
 	}
 
 	void Render::UpdateIllumerateInfo()
 	{
 		/* 将光照数据传入映射内存 */
-		memcpy(
-			m_renderDevice->GetLightUniformBuffersMapped(),
-			&m_illuminateArrayInfo,
-			sizeof(m_illuminateArrayInfo));
+		m_renderDevice->UpdateLightUniformBuffer(m_illuminateArrayInfo);
 
 		/* 重置光源数组值 */
 		memset(&m_illuminateArrayInfo, 0, sizeof(m_illuminateArrayInfo));

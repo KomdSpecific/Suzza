@@ -37,8 +37,6 @@ namespace suz
 		viewportInfo.viewMatrix = GetViewMatrix();
 		viewportInfo.projectionMatrix = GetProjectionMatrix(render->GetViewportAspect());
 
-		viewportInfo.projectionMatrix[1][1] *= -1;
-
 		render->SubmitCameraViewport(viewportInfo);
 	}
 

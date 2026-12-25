@@ -60,11 +60,20 @@ namespace suz
 
 		const uint32* indexData = nullptr;
 		uint32 indexCount = 0;							// 索引数量
+
+		const bool IsValid() const
+		{
+			return vertexData &&
+				vertexStride != 0 &&
+				vertexCount != 0 &&
+				indexData &&
+				indexCount != 0;
+		}
 	};
 
 	struct TextureDesc
 	{
-		const void* imagePixels = nullptr;
+		const void* imagePixels = nullptr;				// 纹理图像像素数据
 		uint32 width = 0;
 		uint32 height = 0;
 		ERhiFormat format = ERhiFormat::RHI_R8G8B8A8_SRGB;

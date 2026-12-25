@@ -1,4 +1,5 @@
 #include "D3D12SwapChain.h"
+#include "functionLibrary/D3D12FunctionLibrary.h"
 
 #include "debug/SuzzaLog.h"
 
@@ -12,16 +13,21 @@ namespace suz
 	{
 	}
 
-	bool D3D12SwapChain::Init(GLFWwindow* Window, ID3D12DescriptorHeap* DescriptorHeap)
+	bool D3D12SwapChain::Init(GLFWwindow* Window, ID3D12DescriptorHeap* RTVDescriptorHeap, ID3D12DescriptorHeap* DSVDescriptorHeap)
 	{
 		CHECK_BOOL(CreateSwapChain(Window));
-		CHECK_BOOL(CreateRenderTargetResource(DescriptorHeap));
+		CHECK_BOOL(CreateRenderTargetResource(RTVDescriptorHeap));
+		CHECK_BOOL(CreateDepthResource(DSVDescriptorHeap));
 
 		return true;
 	}
 
 	void D3D12SwapChain::Destroy()
 	{
+		if (m_depthBuffer)
+		{
+			m_depthBuffer.Reset();
+		}
 		for (auto& renderTarget : m_renderTarget)
 		{
 			if (!renderTarget) continue;
@@ -33,12 +39,22 @@ namespace suz
 		}
 	}
 
-	bool D3D12SwapChain::ReCreate(int Width, int Height, ID3D12DescriptorHeap* DescriptorHeap)
+	bool D3D12SwapChain::ReCreate(int Width, int Height, ID3D12DescriptorHeap* RTVDescriptorHeap, ID3D12DescriptorHeap* DSVDescriptorHeap)
 	{
-		const bool bSwapChainResized = ReCreateSwapChain(Width, Height);
-		const bool bRenderTargetReCreated = ReCreateRenderTargetResource(DescriptorHeap);
+		if (m_depthBuffer)
+		{
+			m_depthBuffer.Reset();
+		}
+		for (auto& renderTarget : m_renderTarget)
+		{
+			if (!renderTarget) continue;
+			renderTarget.Reset();
+		}
 
-		return bSwapChainResized && bRenderTargetReCreated;
+		CHECK_BOOL(ReCreateSwapChain(Width, Height));
+		CHECK_BOOL(ReCreateRenderTargetResource(RTVDescriptorHeap));
+
+		return CreateDepthResource(DSVDescriptorHeap);
 	}
 
 	void D3D12SwapChain::TransitionRenderTarget(ID3D12GraphicsCommandList* CommandList, uint32 Index, D3D12_RESOURCE_STATES NewState)
@@ -116,13 +132,13 @@ namespace suz
 		return true;
 	}
 
-	bool D3D12SwapChain::CreateRenderTargetResource(ID3D12DescriptorHeap* DescriptorHeap)
+	bool D3D12SwapChain::CreateRenderTargetResource(ID3D12DescriptorHeap* RTVDescriptorHeap)
 	{
 		/* 1. 拿到RTV描述符堆的步长 */
 		m_RTVDescriptorSize = m_deviceContext.device->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_RTV);
 
 		/* 2. 拿到描述符的段起始位置句柄 */
-		m_RTVHandleBase = DescriptorHeap->GetCPUDescriptorHandleForHeapStart();
+		m_RTVHandleBase = RTVDescriptorHeap->GetCPUDescriptorHandleForHeapStart();
 		D3D12_CPU_DESCRIPTOR_HANDLE handle = m_RTVHandleBase;
 
 		/* 3. 给交换链每个backbuffer创建RTV, 填充到描述符堆段中 */
@@ -143,6 +159,46 @@ namespace suz
 			/* 交换链 backbuffer 初始状态是 PRESENT */
 			m_renderTargetStates[frameIndex] = D3D12_RESOURCE_STATE_PRESENT;
 		}
+
+		return true;
+	}
+
+	bool D3D12SwapChain::CreateDepthResource(ID3D12DescriptorHeap* DSVDescriptorHeap)
+	{
+		m_DSVDescriptorSize = m_deviceContext.device->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_DSV);
+		m_DSVCPUHandleBase = DSVDescriptorHeap->GetCPUDescriptorHandleForHeapStart();
+
+		/* 设置深度资源清除值 */
+		D3D12_CLEAR_VALUE depthClear{};
+		depthClear.Format = DXGI_FORMAT_D32_FLOAT;
+		depthClear.DepthStencil.Depth = 1.0f;
+		depthClear.DepthStencil.Stencil = 0;
+
+		D3D12FunctionLibrary::CreateResource(
+			m_deviceContext.device,
+			m_swapChainExtent.width, m_swapChainExtent.height,
+			D3D12_RESOURCE_DIMENSION_TEXTURE2D,
+			DXGI_FORMAT_D32_FLOAT,
+			D3D12_TEXTURE_LAYOUT_UNKNOWN,
+			D3D12_RESOURCE_FLAG_ALLOW_DEPTH_STENCIL,
+			D3D12_HEAP_TYPE_DEFAULT,						// GPU本地内存(Local Memory)
+			D3D12_RESOURCE_STATE_DEPTH_WRITE,
+			&depthClear,
+			m_depthBuffer.ReleaseAndGetAddressOf()
+		);
+		CHECK_BOOL(m_depthBuffer);
+
+		/* 创建深度模板视图(DSV) */
+		D3D12_DEPTH_STENCIL_VIEW_DESC stencilDesc{};
+		stencilDesc.Format = DXGI_FORMAT_D32_FLOAT;
+		stencilDesc.ViewDimension = D3D12_DSV_DIMENSION_TEXTURE2D;
+		stencilDesc.Flags = D3D12_DSV_FLAG_NONE;
+
+		m_deviceContext.device->CreateDepthStencilView(
+			m_depthBuffer.Get(),
+			&stencilDesc,
+			m_DSVCPUHandleBase
+		);
 
 		return true;
 	}
@@ -177,10 +233,10 @@ namespace suz
 		return true;
 	}
 
-	bool D3D12SwapChain::ReCreateRenderTargetResource(ID3D12DescriptorHeap* DescriptorHeap)
+	bool D3D12SwapChain::ReCreateRenderTargetResource(ID3D12DescriptorHeap* RTVDescriptorHeap)
 	{
 		/* 重新获取handle 重建RTV 重置资源状态 */
-		m_RTVHandleBase = DescriptorHeap->GetCPUDescriptorHandleForHeapStart();
+		m_RTVHandleBase = RTVDescriptorHeap->GetCPUDescriptorHandleForHeapStart();
 		D3D12_CPU_DESCRIPTOR_HANDLE handle = m_RTVHandleBase;
 
 		for (usize frameIndex = 0; frameIndex < MAX_FRAMES_IN_FLIGHT; frameIndex++)

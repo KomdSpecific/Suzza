@@ -75,8 +75,6 @@ namespace suz
 		viewportInfo.viewMatrix = Math::GameSceneLookAt(location, m_orbitCenter, glm::vec3(0.0f, 0.0f, 1.0f));
 		viewportInfo.projectionMatrix = glm::perspectiveRH_ZO(glm::radians(m_fovRad), m_render->GetViewportAspect(), m_nearClip, m_farClip);
 
-		viewportInfo.projectionMatrix[1][1] *= -1.0f;
-
 		m_render->SubmitCameraViewport(viewportInfo);
 	}
 }

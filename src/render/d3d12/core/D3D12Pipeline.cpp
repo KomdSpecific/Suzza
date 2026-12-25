@@ -1,4 +1,6 @@
 #include "D3D12Pipeline.h"
+#include "RenderTypes.h"
+#include "Vertex.h"
 #include "macros/BuildMacro.h"
 
 #include "debug/SuzzaLog.h"
@@ -27,11 +29,52 @@ namespace suz
 
 	bool D3D12Pipeline::CreateRootSignature()
 	{
+		static_assert(sizeof(ModelVertexData) == 44, "ModelVertexData 布局与输入布局不匹配!");
+
+		D3D12_ROOT_PARAMETER parameter[3] = {};
+		parameter[0].ParameterType = D3D12_ROOT_PARAMETER_TYPE_32BIT_CONSTANTS;
+		parameter[0].Constants.ShaderRegister = 0;
+		parameter[0].Constants.RegisterSpace = 0;
+		parameter[0].Constants.Num32BitValues = static_cast<UINT>(sizeof(ModelConstant) / sizeof(uint32));
+		parameter[0].ShaderVisibility = D3D12_SHADER_VISIBILITY_ALL;
+
+		parameter[1].ParameterType = D3D12_ROOT_PARAMETER_TYPE_CBV;
+		parameter[1].Descriptor.ShaderRegister = 1;
+		parameter[1].Descriptor.RegisterSpace = 0;
+		parameter[1].ShaderVisibility = D3D12_SHADER_VISIBILITY_ALL;
+
+		D3D12_DESCRIPTOR_RANGE srvRange{};
+		srvRange.RangeType = D3D12_DESCRIPTOR_RANGE_TYPE_SRV;
+		srvRange.NumDescriptors = 1;
+		srvRange.BaseShaderRegister = 0;
+		srvRange.RegisterSpace = 0;
+		srvRange.OffsetInDescriptorsFromTableStart = 0;
+
+		parameter[2].ParameterType = D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE;
+		parameter[2].DescriptorTable.NumDescriptorRanges = 1;
+		parameter[2].DescriptorTable.pDescriptorRanges = &srvRange;
+		parameter[2].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
+
+		D3D12_STATIC_SAMPLER_DESC sampler{};
+		sampler.Filter = D3D12_FILTER_MIN_MAG_MIP_LINEAR;
+		sampler.AddressU = D3D12_TEXTURE_ADDRESS_MODE_WRAP;
+		sampler.AddressV = D3D12_TEXTURE_ADDRESS_MODE_WRAP;
+		sampler.AddressW = D3D12_TEXTURE_ADDRESS_MODE_WRAP;
+		sampler.MipLODBias = 0.0f;
+		sampler.MaxAnisotropy = 1;
+		sampler.ComparisonFunc = D3D12_COMPARISON_FUNC_NEVER;
+		sampler.BorderColor = D3D12_STATIC_BORDER_COLOR_OPAQUE_BLACK;
+		sampler.MinLOD = 0.0f;
+		sampler.MaxLOD = D3D12_FLOAT32_MAX;
+		sampler.ShaderRegister = 0;
+		sampler.RegisterSpace = 0;
+		sampler.ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
+
 		D3D12_ROOT_SIGNATURE_DESC desc{};
-		desc.NumParameters = 0;
-		desc.pParameters = nullptr;
-		desc.NumStaticSamplers = 0;
-		desc.pStaticSamplers = nullptr;
+		desc.NumParameters = 3;
+		desc.pParameters = parameter;
+		desc.NumStaticSamplers = 1;
+		desc.pStaticSamplers = &sampler;
 		desc.Flags = D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT;
 
 		ID3DBlob* signatureBlob = nullptr;
@@ -124,19 +167,39 @@ namespace suz
 		desc.RasterizerState.ConservativeRaster = D3D12_CONSERVATIVE_RASTERIZATION_MODE_OFF;//关闭保守光栅化
 
 		/* -------------------------- 深度模板状态 -------------------------- */
-		desc.DepthStencilState.DepthEnable = FALSE;									// 关闭深度测试
-		desc.DepthStencilState.DepthWriteMask = D3D12_DEPTH_WRITE_MASK_ZERO;		// 关闭深度写入
+		desc.DepthStencilState.DepthEnable = TRUE;									// 开启深度测试
+		desc.DepthStencilState.DepthWriteMask = D3D12_DEPTH_WRITE_MASK_ALL;			// 开启深度写入
 		desc.DepthStencilState.DepthFunc = D3D12_COMPARISON_FUNC_LESS;				// 深度比较函数(关闭深度测试时无效)
 		desc.DepthStencilState.StencilEnable = FALSE;								// 关闭模板测试
 		desc.DepthStencilState.StencilReadMask = D3D12_DEFAULT_STENCIL_READ_MASK;
 		desc.DepthStencilState.StencilWriteMask = D3D12_DEFAULT_STENCIL_WRITE_MASK;
 
+		static const Vector<D3D12_INPUT_ELEMENT_DESC> inputLayout =
+		{ {
+			{
+				"POSITION",0,DXGI_FORMAT_R32G32B32_FLOAT,0,0,
+				D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA,0
+			},
+			{
+				"COLOR",0,DXGI_FORMAT_R32G32B32_FLOAT,0,12,
+				D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA,0
+			},
+			{
+				"NORMAL",0,DXGI_FORMAT_R32G32B32_FLOAT,0,24,
+				D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA,0
+			},
+			{
+				"TEXCOORD",0,DXGI_FORMAT_R32G32_FLOAT,0,36,
+				D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA,0
+			}
+		} };
+
 		/* -------------------------- 输入布局, 图元, 渲染目标 -------------------------- */
-		desc.InputLayout = { nullptr,0 };											// 输入布局为空
+		desc.InputLayout = { inputLayout.data(),static_cast<UINT>(inputLayout.size()) };// 输入顶点布局
 		desc.PrimitiveTopologyType = D3D12_PRIMITIVE_TOPOLOGY_TYPE_TRIANGLE;		// 图元拓扑类型为三角形
 		desc.NumRenderTargets = 1;													// 渲染目标数量 1个
 		desc.RTVFormats[0] = DXGI_FORMAT_R8G8B8A8_UNORM;							// RT格式 无归一化
-		desc.DSVFormat = DXGI_FORMAT_UNKNOWN;										// 没有深度模板视图
+		desc.DSVFormat = DXGI_FORMAT_D32_FLOAT;										// 深度模板视图D32格式
 		desc.SampleDesc.Count = 1;													// 采样数量 1个
 		desc.SampleDesc.Quality = 0;												// 采样质量等级
 		desc.Flags = D3D12_PIPELINE_STATE_FLAG_NONE;								// 无特殊标记
